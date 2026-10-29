@@ -118,8 +118,8 @@ type Mutation {
     deleteMaintenance(maintenanceId: Long!): BikeMaintenance
     updateBikeOdometer(bikeId: Long!, odometerKm: Int!): BikeMaintenance
 
-    createBikeEquipment(bikeId: Long!, designation: String!, price: Float, currency: CurrencyCode!, comment: String): [BikeEquipment!]!
-    updateBikeEquipment(equipmentId: Long!, designation: String!, price: Float, currency: CurrencyCode!, comment: String): [BikeEquipment!]!
+    createBikeEquipment(bikeId: Long!, designation: String!, price: Float, currency: CurrencyCode!, comment: String, purchaseDate: String): [BikeEquipment!]!
+    updateBikeEquipment(equipmentId: Long!, designation: String!, price: Float, currency: CurrencyCode!, comment: String, purchaseDate: String): [BikeEquipment!]!
     deleteBikeEquipment(equipmentId: Long!): [BikeEquipment!]!
     reorderBikeEquipments(bikeId: Long!, equipmentIds: [Long!]!): [BikeEquipment!]!
 
@@ -207,6 +207,7 @@ type BikeEquipment {
     price: Float
     currency: CurrencyCode!
     comment: String
+    purchaseDate: LocalDateTime
 }
 
 input MaintenanceOperationInput {

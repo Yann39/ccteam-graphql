@@ -86,6 +86,12 @@ public class BikeEquipment {
     private String comment;
 
     /**
+     * Date the part was bought (optional), the time is not used.
+     */
+    @Column
+    private LocalDateTime purchaseDate;
+
+    /**
      * Timestamp when the equipment was created.
      */
     @Column(nullable = false)

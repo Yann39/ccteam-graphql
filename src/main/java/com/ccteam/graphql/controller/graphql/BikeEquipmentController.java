@@ -74,6 +74,7 @@ public class BikeEquipmentController {
      * @param price          The price (optional)
      * @param currency       The currency of the price
      * @param comment        A free comment (optional)
+     * @param purchaseDate   The purchase date as ISO 8601 string (optional)
      * @param authentication The current Spring Security authentication
      * @return The updated equipments of the bike
      */
@@ -84,10 +85,11 @@ public class BikeEquipmentController {
                                                    @Argument Double price,
                                                    @Argument CurrencyCode currency,
                                                    @Argument String comment,
+                                                   @Argument String purchaseDate,
                                                    Authentication authentication) {
         log.info("Received call to createBikeEquipment with parameters bikeId = {}, designation = {}",
                 bikeId, designation);
-        return bikeEquipmentService.createBikeEquipment(bikeId, designation, price, currency, comment,
+        return bikeEquipmentService.createBikeEquipment(bikeId, designation, price, currency, comment, purchaseDate,
                 authentication.getName());
     }
 
@@ -99,6 +101,7 @@ public class BikeEquipmentController {
      * @param price          The price (optional)
      * @param currency       The currency of the price
      * @param comment        A free comment (optional)
+     * @param purchaseDate   The purchase date as ISO 8601 string (optional)
      * @param authentication The current Spring Security authentication
      * @return The updated equipments of the bike
      */
@@ -109,15 +112,16 @@ public class BikeEquipmentController {
                                                    @Argument Double price,
                                                    @Argument CurrencyCode currency,
                                                    @Argument String comment,
+                                                   @Argument String purchaseDate,
                                                    Authentication authentication) {
         log.info("Received call to updateBikeEquipment with parameters equipmentId = {}, designation = {}",
                 equipmentId, designation);
         return bikeEquipmentService.updateBikeEquipment(equipmentId, designation, price, currency, comment,
-                authentication.getName());
+                purchaseDate, authentication.getName());
     }
 
     /**
-     * Delete an equipment.
+     * Delete equipment.
      *
      * @param equipmentId    The equipment ID
      * @param authentication The current Spring Security authentication

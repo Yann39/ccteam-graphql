@@ -33,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,13 +89,15 @@ public class BikeEquipmentService {
      * @param designation The name of the part
      * @param price       The price (optional)
      * @param currency    The currency of the price ({@code null} means CHF)
-     * @param comment     A free comment (optional)
-     * @param email       The e-mail of the authenticated member, who must own the bike
+     * @param comment      A free comment (optional)
+     * @param purchaseDate The purchase date as ISO 8601 string (optional)
+     * @param email        The e-mail of the authenticated member, who must own the bike
      * @return The updated equipments of the bike
      */
     @Transactional
     public List<BikeEquipment> createBikeEquipment(Long bikeId, String designation, Double price,
-                                                   CurrencyCode currency, String comment, String email) {
+                                                   CurrencyCode currency, String comment, String purchaseDate,
+                                                   String email) {
         final Bike bike = getOwnedBike(bikeId, email);
         final List<BikeEquipment> equipments = bikeEquipmentRepository.findByBikeIdOrderByPositionAscIdAsc(bikeId);
 
@@ -103,7 +106,7 @@ public class BikeEquipmentService {
         // added at the end of the list
         equipment.setPosition(equipments.isEmpty() ? 0 : equipments.getLast().getPosition() + 1);
         equipment.setCreatedOn(LocalDateTime.now());
-        fillEquipment(equipment, designation, price, currency, comment);
+        fillEquipment(equipment, designation, price, currency, comment, purchaseDate);
         bikeEquipmentRepository.save(equipment);
 
         return bikeEquipmentRepository.findByBikeIdOrderByPositionAscIdAsc(bikeId);
@@ -116,16 +119,18 @@ public class BikeEquipmentService {
      * @param designation The name of the part
      * @param price       The price (optional)
      * @param currency    The currency of the price ({@code null} means CHF)
-     * @param comment     A free comment (optional)
-     * @param email       The e-mail of the authenticated member, who must own the bike
+     * @param comment      A free comment (optional)
+     * @param purchaseDate The purchase date as ISO 8601 string (optional)
+     * @param email        The e-mail of the authenticated member, who must own the bike
      * @return The updated equipments of the bike
      */
     @Transactional
     public List<BikeEquipment> updateBikeEquipment(Long equipmentId, String designation, Double price,
-                                                   CurrencyCode currency, String comment, String email) {
+                                                   CurrencyCode currency, String comment, String purchaseDate,
+                                                   String email) {
         final BikeEquipment equipment = getOwnedEquipment(equipmentId, email);
 
-        fillEquipment(equipment, designation, price, currency, comment);
+        fillEquipment(equipment, designation, price, currency, comment, purchaseDate);
         equipment.setModifiedOn(LocalDateTime.now());
         bikeEquipmentRepository.save(equipment);
 
@@ -182,7 +187,7 @@ public class BikeEquipmentService {
     }
 
     private void fillEquipment(BikeEquipment equipment, String designation, Double price, CurrencyCode currency,
-                               String comment) {
+                               String comment, String purchaseDate) {
         if (designation == null || designation.isBlank()) {
             throw new CustomGraphQLException("bike_equipment_designation_required",
                     "An equipment needs a designation");
@@ -200,11 +205,22 @@ public class BikeEquipmentService {
         if (price != null && price < 0) {
             throw new CustomGraphQLException("price_invalid", "The price must be a positive number");
         }
+        LocalDateTime purchaseDay = null;
+        if (purchaseDate != null && !purchaseDate.isBlank()) {
+            try {
+                // only the day matters
+                purchaseDay = LocalDateTime.parse(purchaseDate.trim()).toLocalDate().atStartOfDay();
+            } catch (DateTimeParseException e) {
+                throw new CustomGraphQLException("bike_equipment_purchase_date_invalid",
+                        "The purchase date of an equipment must be an ISO 8601 date and time");
+            }
+        }
 
         equipment.setDesignation(trimmedDesignation);
         equipment.setPrice(price != null ? BigDecimal.valueOf(price).setScale(2, RoundingMode.HALF_UP) : null);
         equipment.setCurrency(currency != null ? currency : CurrencyCode.CHF);
         equipment.setComment(trimmedComment);
+        equipment.setPurchaseDate(purchaseDay);
     }
 
     private Bike getOwnedBike(Long bikeId, String email) {
