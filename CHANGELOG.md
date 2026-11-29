@@ -83,3 +83,13 @@
 - Fixed deletion of a member who created or modified an event or a news item, the author reference is cleared
 - Delete the motorbike related data (maintenances, maintenance plan, equipments, event participations bike) through
   JPA cascades and database constraints instead of manual queries
+
+# 1.3.2
+
+in progress
+
+- Upgraded Spring Boot to version 4.2.0
+- Upgraded MariaDB to version 13.1.2
+- Upgraded MariaDB client to version 4.0.0
+- Upgraded Java JWT library to version 4.6.2
+- Upgraded Firebase admin SDK to version 9.12.0

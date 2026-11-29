@@ -6,8 +6,8 @@
 ![Static Badge](https://img.shields.io/badge/Last_update-23_October_2026-blue)
 
 ![Version](https://img.shields.io/badge/Open_JDK-25-red.svg)
-![Version](https://img.shields.io/badge/Spring_Boot-4.1.1-green.svg)
-![Version](https://img.shields.io/badge/MariaDB-12.3.3-teal.svg)
+![Version](https://img.shields.io/badge/Spring_Boot-4.2.0-green.svg)
+![Version](https://img.shields.io/badge/MariaDB-13.1.2-teal.svg)
 
 ---
 
