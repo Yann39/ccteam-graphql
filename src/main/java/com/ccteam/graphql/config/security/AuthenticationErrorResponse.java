@@ -48,9 +48,6 @@ public class AuthenticationErrorResponse {
     private Integer attemptsLeft;
     private Long lockedUntilSeconds;
 
-    public AuthenticationErrorResponse() {
-    }
-
     public static AuthenticationErrorResponse badCredentials(int attemptsLeft) {
         final AuthenticationErrorResponse r = new AuthenticationErrorResponse();
         r.attemptsLeft = attemptsLeft;

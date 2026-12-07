@@ -35,11 +35,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -56,7 +56,6 @@ import java.util.Optional;
  * @since 1.0.0
  */
 @RestController
-@CrossOrigin
 @Component
 @Slf4j
 public class AuthController {
@@ -65,6 +64,7 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final MemberRepository memberRepository;
     private final TrustedDeviceService trustedDeviceService;
+    private final Clock clock;
 
     public AuthController(JWTTokenUtils jwtTokenUtils,
                           AuthenticationManager authenticationManager,
@@ -74,6 +74,7 @@ public class AuthController {
         this.authenticationManager = authenticationManager;
         this.memberRepository = memberRepository;
         this.trustedDeviceService = trustedDeviceService;
+        this.clock = Clock.systemDefaultZone();
     }
 
     /**
@@ -95,22 +96,16 @@ public class AuthController {
      */
     @Transactional
     @PostMapping("/rest/authenticate")
-    public ResponseEntity<?> authenticate(@RequestBody JWTRequest userRequest) {
+    public ResponseEntity<Object> authenticate(@RequestBody JWTRequest userRequest) {
         log.info("Call to authenticate REST endpoint");
 
         // check if the account is currently locked, we do this before the Bcrypt comparison so a flood of
         // attempts can't keep the CPU busy hashing during a lockout
         final Optional<Member> memberOptional = memberRepository.findByEmailCustom(userRequest.getEmail());
-        if (memberOptional.isPresent()) {
-            final Member member = memberOptional.get();
-            final LocalDateTime lockedUntil = member.getLockedUntil();
-            if (lockedUntil != null && lockedUntil.isAfter(LocalDateTime.now())) {
-                final long secondsLeft = Duration.between(LocalDateTime.now(), lockedUntil).getSeconds();
-                log.info("Authentication refused for {}, account locked for {} more seconds",
-                        userRequest.getEmail(), secondsLeft);
-                return ResponseEntity.status(HttpStatus.LOCKED)
-                        .body(AuthenticationErrorResponse.locked(Math.max(1L, secondsLeft)));
-            }
+        final Optional<ResponseEntity<Object>> lockoutResponse =
+                checkLockout(memberOptional.orElse(null), userRequest.getEmail());
+        if (lockoutResponse.isPresent()) {
+            return lockoutResponse.get();
         }
 
         // verify the passcode via Spring Security's AuthenticationManager
@@ -119,77 +114,180 @@ public class AuthController {
             authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(userRequest.getEmail(), userRequest.getPassword())
             );
-        } catch (BadCredentialsException e) {
-            if (memberOptional.isEmpty()) {
-                log.info("Authentication refused for unknown email {}", userRequest.getEmail());
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-            }
+        } catch (BadCredentialsException _) {
+            return handleBadCredentials(memberOptional.orElse(null), userRequest.getEmail());
+        }
 
-            final Member member = memberOptional.get();
-            final int newCount = member.getFailedLoginAttempts() + 1;
-            member.setFailedLoginAttempts(newCount);
+        // success
+        return handleSuccessfulAuthentication(authentication, memberOptional.orElse(null), userRequest);
+    }
 
-            // apply the progressive lockout policy
-            final Duration lockoutDuration = LockoutPolicy.durationFor(newCount);
-            if (!lockoutDuration.isZero()) {
-                final LocalDateTime until = LocalDateTime.now().plus(lockoutDuration);
-                member.setLockedUntil(until);
-                memberRepository.save(member);
-                log.info("Authentication failed for {}, {} consecutive failures, locked for {} seconds",
-                        userRequest.getEmail(), newCount, lockoutDuration.getSeconds());
-                return ResponseEntity.status(HttpStatus.LOCKED)
-                        .body(AuthenticationErrorResponse.locked(Math.max(1L, lockoutDuration.getSeconds())));
-            }
+    /**
+     * Check if the account is currently locked out.
+     * <p>
+     * If so, return a 423 Locked response with the number of seconds left in the lockout window.
+     * Otherwise, return an empty optional.
+     *
+     * @param member the member entity (may be null)
+     * @param email  the e-mail address used for logging
+     * @return optional response entity
+     */
+    private Optional<ResponseEntity<Object>> checkLockout(Member member, String email) {
+        if (member == null) {
+            return Optional.empty();
+        }
 
+        final LocalDateTime lockedUntil = member.getLockedUntil();
+        if (lockedUntil == null || !lockedUntil.isAfter(LocalDateTime.now(clock))) {
+            return Optional.empty();
+        }
+
+        final long secondsLeft =
+                Duration.between(
+                        LocalDateTime.now(clock).atZone(clock.getZone()),
+                        lockedUntil.atZone(clock.getZone())
+                ).getSeconds();
+        log.info("Authentication refused for {}, account locked for {} more seconds", email, secondsLeft);
+        return Optional.of(ResponseEntity.status(HttpStatus.LOCKED)
+                .body(AuthenticationErrorResponse.locked(Math.max(1L, secondsLeft))));
+    }
+
+    /**
+     * Handle a failed authentication attempt.
+     * <p>
+     * Increment the failed login attempts counter and apply the progressive lockout policy if necessary.
+     *
+     * @param member the member entity (may be null)
+     * @param email  the e-mail address used for logging
+     * @return response entity with appropriate status and body
+     */
+    private ResponseEntity<Object> handleBadCredentials(Member member, String email) {
+        if (member == null) {
+            log.info("Authentication refused for unknown email {}", email);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        final int newCount = member.getFailedLoginAttempts() + 1;
+        member.setFailedLoginAttempts(newCount);
+
+        // apply the progressive lockout policy
+        final Duration lockoutDuration = LockoutPolicy.durationFor(newCount);
+        if (!lockoutDuration.isZero()) {
+            final LocalDateTime until = LocalDateTime.now(clock).plus(lockoutDuration);
+            member.setLockedUntil(until);
             memberRepository.save(member);
-            final int attemptsLeft = LockoutPolicy.attemptsLeftBeforeLockout(newCount);
-            log.info("Authentication failed for {}, {} consecutive failures, {} attempts left before lockout",
-                    userRequest.getEmail(), newCount, attemptsLeft);
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(AuthenticationErrorResponse.badCredentials(attemptsLeft));
+            log.info("Authentication failed for {}, {} consecutive failures, locked for {} seconds",
+                    email, newCount, lockoutDuration.getSeconds());
+            return ResponseEntity.status(HttpStatus.LOCKED)
+                    .body(AuthenticationErrorResponse.locked(Math.max(1L, lockoutDuration.getSeconds())));
         }
 
-        // success path
-        if (!(authentication instanceof AnonymousAuthenticationToken) && authentication.isAuthenticated()) {
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-            final CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
-            if (customUserDetails == null) {
-                log.info("Authentication refused for unknown email {}", userRequest.getEmail());
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-            }
-            final String username = customUserDetails.getUsername();
-            final String role = authentication.getAuthorities().iterator().next().toString();
-            log.info("User {} authenticated with role {}", username, role);
+        memberRepository.save(member);
+        final int attemptsLeft = LockoutPolicy.attemptsLeftBeforeLockout(newCount);
+        log.info("Authentication failed for {}, {} consecutive failures, {} attempts left before lockout",
+                email, newCount, attemptsLeft);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(AuthenticationErrorResponse.badCredentials(attemptsLeft));
+    }
 
-            // reset the lockout counter so legitimate users always start fresh after a successful login
-            if (memberOptional.isPresent()) {
-                final Member member = memberOptional.get();
-                if (member.getFailedLoginAttempts() != 0 || member.getLockedUntil() != null) {
-                    member.setFailedLoginAttempts(0);
-                    member.setLockedUntil(null);
-                    memberRepository.save(member);
-                }
-            }
-
-            // if the member already trusts at least one device, the passed device must be one of them,
-            // an unknown device gets a 428 so the client runs the e-mail OTP step,
-            // members with no trusted device yet (i.e. brand-new accounts) are allowed before enrollment.
-            if (memberOptional.isPresent()) {
-                final long memberId = memberOptional.get().getId();
-                if (trustedDeviceService.memberHasAnyDevice(memberId)) {
-                    if (!trustedDeviceService.isTrusted(memberId, userRequest.getDeviceSecret())) {
-                        log.info("Passcode OK for {} but device not trusted, e-mail verification required", username);
-                        return ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED)
-                                .body(Collections.singletonMap("code", "device_verification_required"));
-                    }
-                    trustedDeviceService.touch(memberId, userRequest.getDeviceSecret());
-                }
-            }
-
-            final String jwtToken = jwtTokenUtils.generateToken(username, role);
-            return ResponseEntity.ok(new JWTResponse(jwtToken));
+    /**
+     * Handle a successful authentication attempt.
+     * <p>
+     * Reset the failed login attempts counter, check for trusted device, and return a JWT token if all checks pass.
+     *
+     * @param authentication the authentication object
+     * @param member         the member entity (may be null)
+     * @param userRequest    the user request containing email and device secret
+     * @return response entity with JWT token or appropriate status
+     */
+    private ResponseEntity<Object> handleSuccessfulAuthentication(
+            Authentication authentication,
+            Member member,
+            JWTRequest userRequest) {
+        if (authentication instanceof AnonymousAuthenticationToken || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
 
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        final CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        if (customUserDetails == null) {
+            log.info("Authentication refused for unknown email {}", userRequest.getEmail());
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        final String username = customUserDetails.getUsername();
+        final String role = authentication.getAuthorities().iterator().next().toString();
+        log.info("User {} authenticated with role {}", username, role);
+
+        resetLockout(member);
+
+        final Optional<ResponseEntity<Object>> deviceResponse =
+                checkTrustedDevice(member, userRequest, username);
+        if (deviceResponse.isPresent()) {
+            return deviceResponse.get();
+        }
+
+        final String jwtToken = jwtTokenUtils.generateToken(username, role);
+        return ResponseEntity.ok(jwtTokenUtilsResponse(jwtToken));
+    }
+
+    /**
+     * Reset the failed login attempts counter and clear the lockout timestamp.
+     *
+     * @param member the member entity (may be null)
+     */
+    private void resetLockout(Member member) {
+        if (member == null) {
+            return;
+        }
+
+        if (member.getFailedLoginAttempts() != 0 || member.getLockedUntil() != null) {
+            member.setFailedLoginAttempts(0);
+            member.setLockedUntil(null);
+            memberRepository.save(member);
+        }
+    }
+
+    /**
+     * Check if the device is trusted for the given member.
+     * <p>
+     * If the device is not trusted, return a 428 Precondition Required response indicating that e-mail verification is required.
+     * Otherwise, touch the trusted device to update its last used timestamp and return an empty optional.
+     *
+     * @param member      the member entity (may be null)
+     * @param userRequest the user request containing email and device secret
+     * @param username    the username of the authenticated user
+     * @return optional response entity
+     */
+    private Optional<ResponseEntity<Object>> checkTrustedDevice(
+            Member member,
+            JWTRequest userRequest,
+            String username) {
+        if (member == null) {
+            return Optional.empty();
+        }
+
+        final long memberId = member.getId();
+        if (!trustedDeviceService.memberHasAnyDevice(memberId)) {
+            return Optional.empty();
+        }
+        if (!trustedDeviceService.isTrusted(memberId, userRequest.getDeviceSecret())) {
+            log.info("Passcode OK for {} but device not trusted, e-mail verification required", username);
+            return Optional.of(ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED)
+                    .body(Collections.singletonMap("code", "device_verification_required")));
+        }
+
+        trustedDeviceService.touch(memberId, userRequest.getDeviceSecret());
+        return Optional.empty();
+    }
+
+    /**
+     * Create a JWT response object containing the token.
+     *
+     * @param jwtToken the JWT token
+     * @return JWTResponse object
+     */
+    private JWTResponse jwtTokenUtilsResponse(String jwtToken) {
+        return new JWTResponse(jwtToken);
     }
 }

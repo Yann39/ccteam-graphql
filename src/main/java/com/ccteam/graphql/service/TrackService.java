@@ -42,6 +42,9 @@ import java.util.Optional;
 @Slf4j
 public class TrackService {
 
+    private static final String TRACK_NOT_FOUND_LOG_MESSAGE =
+            "Track with id {} not found in the database";
+
     private final TrackRepository trackRepository;
     private final CircuitRepository circuitRepository;
 
@@ -99,7 +102,7 @@ public class TrackService {
     public Track getTrackById(Long id) {
         final Optional<Track> trackOptional = trackRepository.findByIdCustom(id);
         if (trackOptional.isEmpty()) {
-            log.error("Track with id {} not found in the database", id);
+            log.error(TRACK_NOT_FOUND_LOG_MESSAGE, id);
             throw new CustomGraphQLException("track_not_found", "Specified track has not been found in the database");
         }
         return trackOptional.get();
@@ -144,7 +147,7 @@ public class TrackService {
     public Track updateTrack(long trackId, Long circuitId, String variantName, int distance, int lapRecord, String lapRecordInfo, String iconKey) {
         final Optional<Track> trackOptional = trackRepository.findByIdCustom(trackId);
         if (trackOptional.isEmpty()) {
-            log.error("Track with id {} not found in the database", trackId);
+            log.error(TRACK_NOT_FOUND_LOG_MESSAGE, trackId);
             throw new CustomGraphQLException("track_not_found",
                     "Specified track ID has not been found in the database");
         }
@@ -169,7 +172,7 @@ public class TrackService {
     public Track deleteTrack(long trackId) {
         final Optional<Track> trackOptional = trackRepository.findByIdCustom(trackId);
         if (trackOptional.isEmpty()) {
-            log.error("Track with id {} not found in the database", trackId);
+            log.error(TRACK_NOT_FOUND_LOG_MESSAGE, trackId);
             throw new CustomGraphQLException("track_not_found",
                     "Specified track ID has not been found in the database");
         }

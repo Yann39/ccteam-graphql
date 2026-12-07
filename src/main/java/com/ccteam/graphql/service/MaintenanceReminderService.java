@@ -96,52 +96,42 @@ public class MaintenanceReminderService {
         for (final MaintenancePlan plan : maintenancePlanRepository.findAllWithBike()) {
             final MaintenanceService.NextDue nextDue = maintenanceService.computeNextDue(plan);
             final BikeMaintenanceView.Due due = nextDue.due();
-            if (nextDue.lastMaintenanceId() == null
-                    || (due.status() != MaintenanceDueStatus.DUE_SOON && due.status() != MaintenanceDueStatus.OVERDUE)) {
-                continue;
-            }
+            if (nextDue.lastMaintenanceId() != null
+                    && (due.status() == MaintenanceDueStatus.DUE_SOON || due.status() == MaintenanceDueStatus.OVERDUE)) {
+                final String kind = due.status().name();
+                if (!maintenanceReminderRepository.existsByMaintenanceIdAndKind(nextDue.lastMaintenanceId(), kind)) {
+                    final Bike bike = plan.getBike();
+                    log.info("Sending {} maintenance reminder for bike {}", kind, bike.getId());
 
-            final String kind = due.status().name();
-            if (maintenanceReminderRepository.existsByMaintenanceIdAndKind(nextDue.lastMaintenanceId(), kind)) {
-                continue;
-            }
+                    final boolean sent = pushNotificationService.sendToTopic(
+                            PushNotificationService.TOPIC_BIKE_PREFIX + bike.getId() + PushNotificationService.TOPIC_MAINTENANCE_SUFFIX,
+                            "Entretien : " + bike.getManufacturer() + " " + bike.getModelName(),
+                            buildBody(due),
+                            Map.of("type", "bike", "id", String.valueOf(bike.getId())));
 
-            final Bike bike = plan.getBike();
-            log.info("Sending {} maintenance reminder for bike {}", kind, bike.getId());
-
-            final boolean sent = pushNotificationService.sendToTopic(
-                    PushNotificationService.TOPIC_BIKE_PREFIX + bike.getId() + PushNotificationService.TOPIC_MAINTENANCE_SUFFIX,
-                    "Entretien : " + bike.getManufacturer() + " " + bike.getModelName(),
-                    buildBody(due),
-                    Map.of("type", "bike", "id", String.valueOf(bike.getId())));
-
-            // only stamp on success so failed sends are retried on the next run
-            if (sent) {
-                final MaintenanceReminder reminder = new MaintenanceReminder();
-                reminder.setBikeId(bike.getId());
-                reminder.setMaintenanceId(nextDue.lastMaintenanceId());
-                reminder.setKind(kind);
-                reminder.setSentOn(LocalDateTime.now(CLUB_ZONE));
-                maintenanceReminderRepository.save(reminder);
+                    // only stamp on success so failed sends are retried on the next run
+                    if (sent) {
+                        final MaintenanceReminder reminder = new MaintenanceReminder();
+                        reminder.setBikeId(bike.getId());
+                        reminder.setMaintenanceId(nextDue.lastMaintenanceId());
+                        reminder.setKind(kind);
+                        reminder.setSentOn(LocalDateTime.now(CLUB_ZONE));
+                        maintenanceReminderRepository.save(reminder);
+                    }
+                }
             }
         }
     }
 
     /**
-     * Build the notification body, e.g. "Prochain entretien dans 450 km ou 12 jours" or
-     * "Entretien dépassé de 200 km".
+     * Build the notification body, e.g. "Next maintenance in 450 km or 12 days" or
+     * "Maintenance overdue by 200 km".
      */
     static String buildBody(BikeMaintenanceView.Due due) {
-        final List<String> parts = new ArrayList<>();
         if (due.status() == MaintenanceDueStatus.OVERDUE) {
-            if (due.remainingKm() != null && due.remainingKm() <= 0) {
-                parts.add(-due.remainingKm() + " km");
-            }
-            if (due.remainingDays() != null && due.remainingDays() < 0) {
-                parts.add(-due.remainingDays() + (due.remainingDays() == -1 ? " jour" : " jours"));
-            }
-            return parts.isEmpty() ? "L'entretien est à faire." : "Entretien dépassé de " + String.join(" et ", parts) + ".";
+            return buildOverdueBody(due);
         }
+        final List<String> parts = new ArrayList<>();
         if (due.remainingKm() != null) {
             parts.add(due.remainingKm() + " km");
         }
@@ -149,6 +139,20 @@ public class MaintenanceReminderService {
             parts.add(due.remainingDays() + (due.remainingDays() == 1 ? " jour" : " jours"));
         }
         return "Prochain entretien dans " + String.join(" ou ", parts) + ".";
+    }
+
+    /**
+     * Build the notification body for an overdue maintenance, e.g. "Maintenance overdue by 200 km and 3 days".
+     */
+    private static String buildOverdueBody(BikeMaintenanceView.Due due) {
+        final List<String> parts = new ArrayList<>();
+        if (due.remainingKm() != null && due.remainingKm() <= 0) {
+            parts.add(-due.remainingKm() + " km");
+        }
+        if (due.remainingDays() != null && due.remainingDays() < 0) {
+            parts.add(-due.remainingDays() + (due.remainingDays() == -1 ? " jour" : " jours"));
+        }
+        return parts.isEmpty() ? "L'entretien est à faire." : "Entretien dépassé de " + String.join(" et ", parts) + ".";
     }
 
 }

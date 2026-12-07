@@ -45,6 +45,8 @@ import java.util.Optional;
 @Slf4j
 public class MemberService {
 
+    private static final String MEMBER_NOT_FOUND_LOG = "Member with id {} not found in the database";
+
     private final MemberRepository memberRepository;
     private final MembershipFeeRepository membershipFeeRepository;
     private final PasswordEncoder passwordEncoder;
@@ -86,7 +88,7 @@ public class MemberService {
     public Member getMemberById(Long id) {
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(id);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", id);
+            log.error(MEMBER_NOT_FOUND_LOG, id);
             throw new CustomGraphQLException("member_not_found", "Specified member has not been found in the database");
         }
         return memberOptional.get();
@@ -185,7 +187,7 @@ public class MemberService {
                                Integer riderNumber, String avatarFile, String avatarFileName, Member.Role role) {
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found",
                     "Specified member ID has not been found in the database");
         }
@@ -237,7 +239,7 @@ public class MemberService {
     public Member deleteMember(long memberId) {
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found",
                     "Specified member ID has not been found in the database");
         }
@@ -267,7 +269,7 @@ public class MemberService {
     public Member setBoardRole(long memberId, BoardRole boardRole) {
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found",
                     "Specified member ID has not been found in the database");
         }
@@ -300,7 +302,7 @@ public class MemberService {
     public Member setMemberPalette(long memberId, Integer headerPalette) {
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found", "Specified member ID has not been found in the database");
         }
         final Member member = memberOptional.get();
@@ -372,7 +374,7 @@ public class MemberService {
     public MembershipFee addMembershipFee(Long memberId, Integer year, Float amount, boolean paid) {
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found", "Specified member ID has not been found in the database");
         }
 

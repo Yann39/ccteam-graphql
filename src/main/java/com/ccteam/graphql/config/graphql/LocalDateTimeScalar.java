@@ -47,7 +47,7 @@ import java.util.Locale;
 @Configuration
 public class LocalDateTimeScalar implements RuntimeWiringConfigurer {
 
-    private final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @Override
     public void configure(RuntimeWiring.Builder builder) {
@@ -61,7 +61,7 @@ public class LocalDateTimeScalar implements RuntimeWiringConfigurer {
                                             @Nonnull final GraphQLContext graphQLContext,
                                             @Nonnull final Locale locale) throws CoercingSerializeException {
                         if (dataFetcherResult instanceof LocalDateTime localDateTime) {
-                            return FORMATTER.format(localDateTime);
+                            return dateTimeFormatter.format(localDateTime);
                         } else {
                             throw new CoercingSerializeException("Expected a LocalDateTime object");
                         }

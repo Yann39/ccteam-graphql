@@ -24,6 +24,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.Objects;
+
 /**
  * A single track session of an {@link Event}, e.g. one 20-minute run.
  * <p>
@@ -90,6 +92,30 @@ public class EventSession implements Comparable<EventSession> {
         return Long.compare(
                 id != null ? id : Long.MAX_VALUE,
                 other.id != null ? other.id : Long.MAX_VALUE);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!(obj instanceof EventSession)) {
+            return false;
+        }
+        EventSession other = (EventSession) obj;
+        return Objects.equals(
+                position != null ? position : Integer.MAX_VALUE,
+                other.position != null ? other.position : Integer.MAX_VALUE)
+                && Objects.equals(
+                        id != null ? id : Long.MAX_VALUE,
+                        other.id != null ? other.id : Long.MAX_VALUE);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(
+                position != null ? position : Integer.MAX_VALUE,
+                id != null ? id : Long.MAX_VALUE);
     }
 
 }

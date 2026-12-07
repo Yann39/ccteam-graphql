@@ -100,7 +100,7 @@ public class UploadController {
 
         try {
             attachment.setFile(file.getBytes());
-        } catch (IOException e) {
+        } catch (IOException _) {
             log.info("Exception occurred while reading file bytes for file {}", file.getName());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }

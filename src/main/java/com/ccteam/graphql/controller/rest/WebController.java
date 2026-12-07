@@ -27,7 +27,6 @@ import com.ccteam.graphql.service.MailService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -46,10 +45,13 @@ import java.util.concurrent.ThreadLocalRandom;
  * @since 1.0.0
  */
 @CrossOrigin
-@Component
 @Slf4j
 @Controller
 public class WebController {
+
+    private static final String RESULT_ATTRIBUTE = "result";
+    private static final String REQUEST_DELETE_ACCOUNT_RESULT_VIEW = "request-delete-account-result";
+    private static final String EMAIL_REQUEST_FIELD = "email";
 
     private final MemberRepository memberRepository;
     private final MailService mailService;
@@ -90,8 +92,8 @@ public class WebController {
         // e-mail address has not been specified
         if (deleteAccountRequest.getEmail() == null || deleteAccountRequest.getEmail().isEmpty()) {
             log.info("No e-mail address specified");
-            model.addAttribute("result", "missing_email");
-            return "request-delete-account-result";
+            model.addAttribute(RESULT_ATTRIBUTE, "missing_email");
+            return REQUEST_DELETE_ACCOUNT_RESULT_VIEW;
         }
 
         // get the user
@@ -100,19 +102,19 @@ public class WebController {
         // e-mail address does not exist
         if (member.isEmpty()) {
             log.info("E-mail address {} has not been found", deleteAccountRequest.getEmail());
-            model.addAttribute("result", "member_not_found");
-            return "request-delete-account-result";
+            model.addAttribute(RESULT_ATTRIBUTE, "member_not_found");
+            return REQUEST_DELETE_ACCOUNT_RESULT_VIEW;
         }
 
         // check OTP
         if (!Objects.equals(member.get().getOtp(), deleteAccountRequest.getOtp())) {
             log.info("Invalid OTP for e-mail address {}", deleteAccountRequest.getEmail());
-            model.addAttribute("result", "invalid_otp");
-            return "request-delete-account-result";
+            model.addAttribute(RESULT_ATTRIBUTE, "invalid_otp");
+            return REQUEST_DELETE_ACCOUNT_RESULT_VIEW;
         }
 
-        model.addAttribute("result", "success");
-        return "request-delete-account-result";
+        model.addAttribute(RESULT_ATTRIBUTE, "success");
+        return REQUEST_DELETE_ACCOUNT_RESULT_VIEW;
     }
 
     /**
@@ -132,17 +134,17 @@ public class WebController {
         log.info("Call to requestDeleteAccountOtp REST endpoint");
 
         // e-mail address has not been specified
-        if (request.get("email") == null || request.get("email").isEmpty()) {
+        if (request.get(EMAIL_REQUEST_FIELD) == null || request.get(EMAIL_REQUEST_FIELD).isEmpty()) {
             log.info("No e-mail address specified");
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
         // get the user
-        final Optional<Member> member = memberRepository.findByEmailCustom(request.get("email"));
+        final Optional<Member> member = memberRepository.findByEmailCustom(request.get(EMAIL_REQUEST_FIELD));
 
         // e-mail address does not exist
         if (member.isEmpty()) {
-            log.info("E-mail address {} has not been found", request.get("email"));
+            log.info("E-mail address {} has not been found", request.get(EMAIL_REQUEST_FIELD));
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
 
@@ -150,7 +152,7 @@ public class WebController {
         member.get().setOtp(String.format("%04d", ThreadLocalRandom.current().nextInt(10000)));
         member.get().setOtpDate(LocalDateTime.now(ZoneId.of("Europe/Paris")));
         memberRepository.save(member.get());
-        log.info("Delete account OTP request has been generated and saved for e-mail address {}", request.get("email"));
+        log.info("Delete account OTP request has been generated and saved for e-mail address {}", request.get(EMAIL_REQUEST_FIELD));
 
         // send delete account OTP request e-mail
         try {

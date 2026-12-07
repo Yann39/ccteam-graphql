@@ -67,7 +67,7 @@ public class LongScalar implements RuntimeWiringConfigurer {
                         } else if (input instanceof String string) {
                             try {
                                 return Long.parseLong(string);
-                            } catch (NumberFormatException e) {
+                            } catch (NumberFormatException _) {
                                 throw new CoercingParseValueException("Value is not a valid Long: " + input);
                             }
                         }
@@ -80,21 +80,23 @@ public class LongScalar implements RuntimeWiringConfigurer {
                                              @Nonnull final CoercedVariables variables,
                                              @Nonnull final GraphQLContext graphQLContext,
                                              @Nonnull final Locale locale) throws CoercingParseLiteralException {
-                        if (input instanceof IntValue value) {
-                            return value.getValue().longValue();
-                        } else if (input instanceof graphql.language.StringValue value) {
-                            try {
-                                final String valueString = value.getValue();
-                                if (valueString == null) {
-                                    throw new CoercingParseLiteralException("Expected a non-null String literal");
-                                }
-                                return Long.parseLong(valueString);
-                            } catch (NumberFormatException e) {
-                                throw new CoercingParseLiteralException(
-                                        "Value is not a valid Long: " + value.getValue());
+                        switch (input) {
+                            case IntValue value -> {
+                                return value.getValue().longValue();
                             }
-                        } else {
-                            throw new CoercingParseLiteralException("Expected an Int or String literal");
+                            case graphql.language.StringValue value -> {
+                                try {
+                                    final String valueString = value.getValue();
+                                    if (valueString == null) {
+                                        throw new CoercingParseLiteralException("Expected a non-null String literal");
+                                    }
+                                    return Long.parseLong(valueString);
+                                } catch (NumberFormatException _) {
+                                    throw new CoercingParseLiteralException(
+                                            "Value is not a valid Long: " + value.getValue());
+                                }
+                            }
+                            default -> throw new CoercingParseLiteralException("Expected an Int or String literal");
                         }
                     }
                 }).build());

@@ -86,8 +86,9 @@
 
 # 1.3.2
 
-in progress
+2026-12-07
 
+- Fixed some minor reliability issues spotted by SonarQube
 - Upgraded Spring Boot to version 4.2.0
 - Upgraded MariaDB to version 13.1.2
 - Upgraded MariaDB client to version 4.0.0

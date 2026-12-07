@@ -30,7 +30,6 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.Date;
 
 /**
  * JWT token utilities.
@@ -81,7 +80,7 @@ public class JWTTokenUtils {
         return JWT.create()
                 .withSubject(subject)
                 .withClaim("role", role)
-                .withExpiresAt(Date.from(instant))
+                .withExpiresAt(instant)
                 .sign(Algorithm.HMAC512(jwtTokenProperties.getSecret().getBytes()));
     }
 

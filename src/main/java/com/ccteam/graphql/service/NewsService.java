@@ -45,6 +45,8 @@ import java.util.Optional;
 @Slf4j
 public class NewsService {
 
+    private static final String NEWS_NOT_FOUND_LOG = "News with id {} not found in the database";
+
     private final NewsRepository newsRepository;
     private final MemberRepository memberRepository;
     private final PushNotificationService pushNotificationService;
@@ -73,7 +75,7 @@ public class NewsService {
     public News getNewsById(Long id) {
         final Optional<News> newsOptional = newsRepository.findByIdCustom(id);
         if (newsOptional.isEmpty()) {
-            log.error("News with id {} not found in the database", id);
+            log.error(NEWS_NOT_FOUND_LOG, id);
             throw new CustomGraphQLException("news_not_found", "Specified news has not been found in the database");
         }
         return newsOptional.get();
@@ -165,7 +167,7 @@ public class NewsService {
         // check if specified news exists
         final Optional<News> newsOptional = newsRepository.findByIdCustom(newsId);
         if (newsOptional.isEmpty()) {
-            log.error("News with id {} not found in the database", newsId);
+            log.error(NEWS_NOT_FOUND_LOG, newsId);
             throw new CustomGraphQLException("news_not_found", "Specified news ID has not been found in the database");
         }
 
@@ -204,7 +206,7 @@ public class NewsService {
         // check if specified news exists
         final Optional<News> newsOptional = newsRepository.findByIdCustom(newsId);
         if (newsOptional.isEmpty()) {
-            log.error("News with id {} not found in the database", newsId);
+            log.error(NEWS_NOT_FOUND_LOG, newsId);
             throw new CustomGraphQLException("news_not_found", "Specified news ID has not been found in the database");
         }
 
@@ -229,7 +231,7 @@ public class NewsService {
         // check that the news exists
         final Optional<News> newsOptional = newsRepository.findByIdCustom(newsId);
         if (newsOptional.isEmpty()) {
-            log.error("News with id {} not found in the database", newsId);
+            log.error(NEWS_NOT_FOUND_LOG, newsId);
             throw new CustomGraphQLException("news_not_found", "Specified news has not been found in the database");
         }
 
@@ -275,7 +277,7 @@ public class NewsService {
         // check that news exists
         final Optional<News> newsOptional = newsRepository.findByIdCustom(newsId);
         if (newsOptional.isEmpty()) {
-            log.error("News with id {} not found in the database", newsId);
+            log.error(NEWS_NOT_FOUND_LOG, newsId);
             throw new CustomGraphQLException("news_not_found", "Specified news has not been found in the database");
         }
 
