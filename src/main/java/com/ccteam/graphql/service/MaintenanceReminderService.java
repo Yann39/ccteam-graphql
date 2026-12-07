@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.service;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.entities.Bike;
 import com.ccteam.graphql.entities.MaintenancePlan;
 import com.ccteam.graphql.entities.MaintenanceReminder;
@@ -31,7 +32,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -115,7 +115,7 @@ public class MaintenanceReminderService {
                         reminder.setBikeId(bike.getId());
                         reminder.setMaintenanceId(nextDue.lastMaintenanceId());
                         reminder.setKind(kind);
-                        reminder.setSentOn(LocalDateTime.now(CLUB_ZONE));
+                        reminder.setSentOn(DateTimeUtils.nowUtc());
                         maintenanceReminderRepository.save(reminder);
                     }
                 }

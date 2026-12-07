@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.entities;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.enums.BoardRole;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -182,7 +183,7 @@ public class Member {
      * Account creation timestamp.
      */
     @Column(nullable = false)
-    private LocalDateTime createdOn = LocalDateTime.now();
+    private LocalDateTime createdOn = DateTimeUtils.nowUtc();
 
     /**
      * Last modification timestamp for the member profile.

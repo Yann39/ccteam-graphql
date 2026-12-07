@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.controller.rest;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.entities.Member;
 import com.ccteam.graphql.model.DeleteAccountRequest;
 import com.ccteam.graphql.repository.MemberRepository;
@@ -31,8 +32,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -150,7 +149,7 @@ public class WebController {
 
         // generate a new 4-digits OTP and save the user
         member.get().setOtp(String.format("%04d", ThreadLocalRandom.current().nextInt(10000)));
-        member.get().setOtpDate(LocalDateTime.now(ZoneId.of("Europe/Paris")));
+        member.get().setOtpDate(DateTimeUtils.nowUtc());
         memberRepository.save(member.get());
         log.info("Delete account OTP request has been generated and saved for e-mail address {}", request.get(EMAIL_REQUEST_FIELD));
 

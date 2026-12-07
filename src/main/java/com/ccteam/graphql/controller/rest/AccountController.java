@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.controller.rest;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.entities.Member;
 import com.ccteam.graphql.model.*;
 import com.ccteam.graphql.repository.MemberRepository;
@@ -114,7 +115,7 @@ public class AccountController {
         }
 
         // account exist, OTP has been sent and is still valid (OTP was generated less than OTP_VALIDITY_MINUTES ago)
-        final LocalDateTime now = LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS));
+        final LocalDateTime now = DateTimeUtils.nowUtc();
         final LocalDateTime expiryThreshold = now.minusMinutes(OTP_VALIDITY_MINUTES);
         if (!member.get().isVerified() && member.get().getOtp() != null && member.get().getOtpDate() != null
                 && member.get().getOtpDate().isAfter(expiryThreshold)) {
@@ -190,10 +191,10 @@ public class AccountController {
         member.setFirstName(preRegisterRequest.getFirstName());
         member.setLastName(preRegisterRequest.getLastName());
         member.setEmail(preRegisterRequest.getEmail());
-        member.setCreatedOn(LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS)));
+        member.setCreatedOn(DateTimeUtils.nowUtc());
         // generate 4-digits OTP
         member.setOtp(String.format("%04d", SECURE_RANDOM.nextInt(10000)));
-        member.setOtpDate(LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS)));
+        member.setOtpDate(DateTimeUtils.nowUtc());
         member.setRole(Member.Role.ROLE_USER);
         memberRepository.save(member);
 
@@ -253,7 +254,7 @@ public class AccountController {
         // enforce the resend cooldown so a flood of clicks (or a script) can't trigger a flood of mails to the user's inbox
         final LocalDateTime lastOtpDate = member.get().getOtpDate();
         if (lastOtpDate != null) {
-            final LocalDateTime now = LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS));
+            final LocalDateTime now = DateTimeUtils.nowUtc();
             final long elapsedSeconds = Duration.between(
                     lastOtpDate.atZone(ZoneId.of(ZONE_ID_EUROPE_PARIS)).toInstant(),
                     now.atZone(ZoneId.of(ZONE_ID_EUROPE_PARIS)).toInstant()
@@ -269,7 +270,7 @@ public class AccountController {
         // generate a new OTP and save the user — see comment on preRegister
         // for why we use nextInt(10000) + %04d instead of nextInt(1000, 10000)
         member.get().setOtp(String.format("%04d", SECURE_RANDOM.nextInt(10000)));
-        member.get().setOtpDate(LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS)));
+        member.get().setOtpDate(DateTimeUtils.nowUtc());
         memberRepository.save(member.get());
         log.info("New OTP has been generated and saved for e-mail address {}", resendOtpRequest.getEmail());
 
@@ -328,7 +329,7 @@ public class AccountController {
         final Member member = optMember.get();
 
         // specified OTP has expired (generated more than OTP_VALIDITY_MINUTES ago)
-        final LocalDateTime now = LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS));
+        final LocalDateTime now = DateTimeUtils.nowUtc();
         if (member.getOtpDate() == null || member.getOtpDate().isBefore(now.minusMinutes(OTP_VALIDITY_MINUTES))) {
             log.info("Specified OTP has expired (otpDate = {}, now = {})", member.getOtpDate(), now);
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
@@ -397,7 +398,7 @@ public class AccountController {
         final Member member = optMember.get();
 
         // same OTP validation as confirmEmail (expiry then match)
-        final LocalDateTime now = LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS));
+        final LocalDateTime now = DateTimeUtils.nowUtc();
         if (member.getOtpDate() == null || member.getOtpDate().isBefore(now.minusMinutes(OTP_VALIDITY_MINUTES))) {
             log.info("Specified OTP has expired (otpDate = {}, now = {})", member.getOtpDate(), now);
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
@@ -458,7 +459,7 @@ public class AccountController {
         // encode and store password
         member.setPassword(passwordEncoder.encode(completeRegistrationRequest.getPassword()));
         member.setRole(Member.Role.ROLE_USER);
-        member.setRegistrationDate(LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS)));
+        member.setRegistrationDate(DateTimeUtils.nowUtc());
         memberRepository.save(member);
 
         log.info("Registration completed for member {}", member.getEmail());
@@ -501,7 +502,7 @@ public class AccountController {
         // set new OTP — see comment on preRegister for why we use
         // nextInt(10000) + %04d instead of nextInt(9999)
         member.setOtp(String.format("%04d", SECURE_RANDOM.nextInt(10000)));
-        member.setOtpDate(LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS)));
+        member.setOtpDate(DateTimeUtils.nowUtc());
         memberRepository.save(member);
 
         // send forgot password e-mail

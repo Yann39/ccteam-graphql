@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.service;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.config.graphql.CustomGraphQLException;
 import com.ccteam.graphql.entities.*;
 import com.ccteam.graphql.model.EventSessionGroupInput;
@@ -203,7 +204,7 @@ public class EventService {
         event.setOrganizer(organizerOptional.get());
         event.setPrice(price);
         event.setCreatedBy(memberOptional.get());
-        event.setCreatedOn(LocalDateTime.now());
+        event.setCreatedOn(DateTimeUtils.nowUtc());
         return eventRepository.save(event);
     }
 
@@ -268,7 +269,7 @@ public class EventService {
         event.setOrganizer(organizerOptional.get());
         event.setPrice(price);
         event.setModifiedBy(memberOptional.get());
-        event.setModifiedOn(LocalDateTime.now());
+        event.setModifiedOn(DateTimeUtils.nowUtc());
         return eventRepository.save(event);
     }
 
@@ -338,7 +339,7 @@ public class EventService {
         participation.setEvent(event);
         participation.setMember(memberOptional.get());
         participation.setBike(bike);
-        participation.setCreatedOn(LocalDateTime.now());
+        participation.setCreatedOn(DateTimeUtils.nowUtc());
         event.getParticipants().add(participation);
 
         // save the event to persist the new participation

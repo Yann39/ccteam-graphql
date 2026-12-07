@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.service;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.config.graphql.CustomGraphQLException;
 import com.ccteam.graphql.entities.Bike;
 import com.ccteam.graphql.entities.LapRecord;
@@ -142,7 +143,7 @@ public class LapRecordService {
         lapRecord.setConditions(conditions);
         lapRecord.setComments(comments);
         lapRecord.setIsPublic(isPublic == null || isPublic);
-        lapRecord.setCreatedOn(LocalDateTime.now());
+        lapRecord.setCreatedOn(DateTimeUtils.nowUtc());
 
         return lapRecordRepository.save(lapRecord);
     }
@@ -191,7 +192,7 @@ public class LapRecordService {
         if (isPublic != null) {
             lapRecord.setIsPublic(isPublic);
         }
-        lapRecord.setModifiedOn(LocalDateTime.now());
+        lapRecord.setModifiedOn(DateTimeUtils.nowUtc());
 
         return lapRecordRepository.save(lapRecord);
     }

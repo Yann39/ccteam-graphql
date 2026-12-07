@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.controller.rest;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.entities.Attachment;
 import com.ccteam.graphql.entities.Member;
 import com.ccteam.graphql.repository.MemberRepository;
@@ -34,7 +35,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
 import java.util.Optional;
 
 /**
@@ -107,7 +107,7 @@ public class UploadController {
         attachment.setFilename(file.getName());
 
         member.get().setAvatar(attachment);
-        attachment.setUploadDate(LocalDateTime.now());
+        attachment.setUploadDate(DateTimeUtils.nowUtc());
 
         memberRepository.save(member.get());
 

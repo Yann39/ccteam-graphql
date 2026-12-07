@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.service;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.entities.TrustedDevice;
 import com.ccteam.graphql.model.TrustedDeviceView;
 import com.ccteam.graphql.repository.TrustedDeviceRepository;
@@ -29,7 +30,6 @@ import org.springframework.stereotype.Service;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
@@ -100,10 +100,10 @@ public class TrustedDeviceService {
             d.setMemberId(memberId);
             d.setTokenHash(tokenHash);
             d.setLabel(label);
-            d.setCreatedOn(LocalDateTime.now());
+            d.setCreatedOn(DateTimeUtils.nowUtc());
             return d;
         });
-        device.setLastUsedOn(LocalDateTime.now());
+        device.setLastUsedOn(DateTimeUtils.nowUtc());
         trustedDeviceRepository.save(device);
         log.info("Device trusted for member {} ({})", memberId, existing.isPresent() ? "refreshed" : "new");
     }
@@ -120,7 +120,7 @@ public class TrustedDeviceService {
             return;
         }
         trustedDeviceRepository.findByMemberIdAndTokenHash(memberId, hash(deviceSecret)).ifPresent(device -> {
-            device.setLastUsedOn(LocalDateTime.now());
+            device.setLastUsedOn(DateTimeUtils.nowUtc());
             trustedDeviceRepository.save(device);
         });
     }

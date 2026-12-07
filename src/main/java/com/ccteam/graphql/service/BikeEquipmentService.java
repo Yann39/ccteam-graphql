@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.service;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.config.graphql.CustomGraphQLException;
 import com.ccteam.graphql.entities.Bike;
 import com.ccteam.graphql.entities.BikeEquipment;
@@ -32,7 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -102,7 +102,7 @@ public class BikeEquipmentService {
         equipment.setBike(bike);
         // added at the end of the list
         equipment.setPosition(equipments.isEmpty() ? 0 : equipments.getLast().getPosition() + 1);
-        equipment.setCreatedOn(LocalDateTime.now());
+        equipment.setCreatedOn(DateTimeUtils.nowUtc());
         fillEquipment(equipment, designation, price, currency, comment);
         bikeEquipmentRepository.save(equipment);
 
@@ -126,7 +126,7 @@ public class BikeEquipmentService {
         final BikeEquipment equipment = getOwnedEquipment(equipmentId, email);
 
         fillEquipment(equipment, designation, price, currency, comment);
-        equipment.setModifiedOn(LocalDateTime.now());
+        equipment.setModifiedOn(DateTimeUtils.nowUtc());
         bikeEquipmentRepository.save(equipment);
 
         return bikeEquipmentRepository.findByBikeIdOrderByPositionAscIdAsc(equipment.getBike().getId());

@@ -23,6 +23,7 @@ package com.ccteam.graphql.config.security;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.entities.Member;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -71,7 +72,7 @@ public class JWTTokenUtils {
      */
     public String generateToken(String subject, String role) {
         log.info("Calling JWTTokenUtils generateToken");
-        final LocalDateTime now = LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS));
+        final LocalDateTime now = DateTimeUtils.nowUtc();
         final Instant instant = now.plusSeconds(
                 jwtTokenProperties.getExpirationTime() / 1000).atZone(ZoneId.of(ZONE_ID_EUROPE_PARIS)).toInstant();
 

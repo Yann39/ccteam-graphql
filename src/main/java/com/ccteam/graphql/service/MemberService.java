@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.service;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.config.graphql.CustomGraphQLException;
 import com.ccteam.graphql.entities.*;
 import com.ccteam.graphql.enums.BoardRole;
@@ -30,7 +31,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
@@ -149,8 +149,8 @@ public class MemberService {
         member.setEmail(email);
         member.setPhone(phone);
         member.setRiderNumber(riderNumber);
-        member.setRegistrationDate(LocalDateTime.now());
-        member.setCreatedOn(LocalDateTime.now());
+        member.setRegistrationDate(DateTimeUtils.nowUtc());
+        member.setCreatedOn(DateTimeUtils.nowUtc());
         member.setRole(role);
 
         if (avatarFile != null) {
@@ -158,7 +158,7 @@ public class MemberService {
             final Attachment attachment = new Attachment();
             attachment.setFilename(avatarFileName);
             attachment.setFile(decoded);
-            attachment.setUploadDate(LocalDateTime.now());
+            attachment.setUploadDate(DateTimeUtils.nowUtc());
             member.setAvatar(attachment);
         }
 
@@ -199,7 +199,7 @@ public class MemberService {
         member.setPhone(phone);
         member.setRiderNumber(riderNumber);
         member.setRole(role);
-        member.setModifiedOn(LocalDateTime.now());
+        member.setModifiedOn(DateTimeUtils.nowUtc());
 
         if (avatarFile != null) {
             final byte[] decoded;
@@ -214,12 +214,12 @@ public class MemberService {
             if (member.getAvatar() != null) {
                 member.getAvatar().setFilename(avatarFileName);
                 member.getAvatar().setFile(decoded);
-                member.getAvatar().setUploadDate(LocalDateTime.now());
+                member.getAvatar().setUploadDate(DateTimeUtils.nowUtc());
             } else {
                 final Attachment attachment = new Attachment();
                 attachment.setFilename(avatarFileName);
                 attachment.setFile(decoded);
-                attachment.setUploadDate(LocalDateTime.now());
+                attachment.setUploadDate(DateTimeUtils.nowUtc());
                 member.setAvatar(attachment);
             }
         } else {
@@ -356,7 +356,7 @@ public class MemberService {
         }
 
         member.setPassword(passwordEncoder.encode(newPasscode));
-        member.setModifiedOn(LocalDateTime.now());
+        member.setModifiedOn(DateTimeUtils.nowUtc());
         memberRepository.save(member);
         log.info("Passcode successfully updated for {}", email);
         return true;
@@ -389,7 +389,7 @@ public class MemberService {
         fee.setYear(year);
         fee.setAmount(amount);
         fee.setPaid(paid);
-        fee.setCreatedOn(LocalDateTime.now());
+        fee.setCreatedOn(DateTimeUtils.nowUtc());
 
         return membershipFeeRepository.save(fee);
     }
@@ -414,7 +414,7 @@ public class MemberService {
         fee.setYear(year);
         fee.setAmount(amount);
         fee.setPaid(paid);
-        fee.setModifiedOn(LocalDateTime.now());
+        fee.setModifiedOn(DateTimeUtils.nowUtc());
 
         return membershipFeeRepository.save(fee);
     }

@@ -1,4 +1,4 @@
-# 1.0.0 
+# 1.0.0
 
 2026-05-25
 
@@ -89,6 +89,8 @@
 2026-12-07
 
 - Fixed some minor reliability issues spotted by SonarQube
+- Explicitly set the default time zone to UTC for the JVM, to avoid issues with date/time handling in different
+  environments
 - Upgraded Spring Boot to version 4.2.0
 - Upgraded MariaDB to version 13.1.2
 - Upgraded MariaDB client to version 4.0.0

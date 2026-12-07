@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.config.graphql;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import graphql.GraphQLContext;
 import graphql.execution.CoercedVariables;
 import graphql.language.StringValue;
@@ -61,7 +62,7 @@ public class LocalDateTimeScalar implements RuntimeWiringConfigurer {
                                             @Nonnull final GraphQLContext graphQLContext,
                                             @Nonnull final Locale locale) throws CoercingSerializeException {
                         if (dataFetcherResult instanceof LocalDateTime localDateTime) {
-                            return dateTimeFormatter.format(localDateTime);
+                            return dateTimeFormatter.format(DateTimeUtils.utcToParis(localDateTime));
                         } else {
                             throw new CoercingSerializeException("Expected a LocalDateTime object");
                         }
@@ -73,7 +74,7 @@ public class LocalDateTimeScalar implements RuntimeWiringConfigurer {
                                                     @Nonnull final Locale locale) throws CoercingParseValueException {
                         try {
                             if (input instanceof String string) {
-                                return LocalDateTime.parse(string);
+                                return DateTimeUtils.parseEuropeParis(string);
                             } else {
                                 throw new CoercingParseValueException("Expected a String value");
                             }
@@ -93,7 +94,7 @@ public class LocalDateTimeScalar implements RuntimeWiringConfigurer {
                                 if (value == null) {
                                     throw new CoercingParseLiteralException("Expected a non-null String literal");
                                 }
-                                return LocalDateTime.parse(value);
+                                return DateTimeUtils.parseEuropeParis(value);
                             } catch (DateTimeParseException e) {
                                 throw new CoercingParseLiteralException(e);
                             }

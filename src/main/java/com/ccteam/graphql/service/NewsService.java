@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.service;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.config.graphql.CustomGraphQLException;
 import com.ccteam.graphql.entities.Member;
 import com.ccteam.graphql.entities.News;
@@ -135,7 +136,7 @@ public class NewsService {
         news.setContent(content);
         news.setNewsDate(LocalDateTime.parse(newsDate));
         news.setCreatedBy(memberOptional.get());
-        news.setCreatedOn(LocalDateTime.now());
+        news.setCreatedOn(DateTimeUtils.nowUtc());
 
         // save to database
         final News savedNews = newsRepository.save(news);
@@ -185,7 +186,7 @@ public class NewsService {
         news.setContent(content);
         news.setNewsDate(LocalDateTime.parse(newsDate));
         news.setModifiedBy(memberOptional.get());
-        news.setModifiedOn(LocalDateTime.now());
+        news.setModifiedOn(DateTimeUtils.nowUtc());
 
         // save to database
         final News savedNews = newsRepository.save(news);
@@ -250,7 +251,7 @@ public class NewsService {
         }
 
         // set the liked news for the member in the database
-        final int nbUpdated = newsRepository.likeNews(memberId, newsId, LocalDateTime.now());
+        final int nbUpdated = newsRepository.likeNews(memberId, newsId, DateTimeUtils.nowUtc());
         if (nbUpdated < 1) {
             log.warn("Like news query returned 0 result");
         }
