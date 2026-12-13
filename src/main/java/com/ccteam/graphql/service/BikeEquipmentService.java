@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.service;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.config.graphql.CustomGraphQLException;
 import com.ccteam.graphql.entities.Bike;
 import com.ccteam.graphql.entities.BikeEquipment;
@@ -105,7 +106,7 @@ public class BikeEquipmentService {
         equipment.setBike(bike);
         // added at the end of the list
         equipment.setPosition(equipments.isEmpty() ? 0 : equipments.getLast().getPosition() + 1);
-        equipment.setCreatedOn(LocalDateTime.now());
+        equipment.setCreatedOn(DateTimeUtils.nowUtc());
         fillEquipment(equipment, designation, price, currency, comment, purchaseDate);
         bikeEquipmentRepository.save(equipment);
 
@@ -131,7 +132,7 @@ public class BikeEquipmentService {
         final BikeEquipment equipment = getOwnedEquipment(equipmentId, email);
 
         fillEquipment(equipment, designation, price, currency, comment, purchaseDate);
-        equipment.setModifiedOn(LocalDateTime.now());
+        equipment.setModifiedOn(DateTimeUtils.nowUtc());
         bikeEquipmentRepository.save(equipment);
 
         return bikeEquipmentRepository.findByBikeIdOrderByPositionAscIdAsc(equipment.getBike().getId());

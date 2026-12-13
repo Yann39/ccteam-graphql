@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.entities;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -82,7 +83,7 @@ public class News {
      * Creation timestamp of the news item.
      */
     @Column(nullable = false)
-    private LocalDateTime createdOn = LocalDateTime.now();
+    private LocalDateTime createdOn = DateTimeUtils.nowUtc();
 
     /**
      * Member who created the news item, cleared by the database when the member is deleted

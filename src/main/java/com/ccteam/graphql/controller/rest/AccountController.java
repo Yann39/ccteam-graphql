@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.controller.rest;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.entities.Member;
 import com.ccteam.graphql.model.*;
 import com.ccteam.graphql.repository.MemberRepository;
@@ -35,12 +36,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Collections;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * REST account controller.
@@ -57,6 +58,9 @@ public class AccountController {
     public static final String ZONE_ID_EUROPE_PARIS = "Europe/Paris";
     public static final int OTP_RESEND_COOLDOWN_SECONDS = 60;
     public static final int OTP_VALIDITY_MINUTES = 10;
+    private static final String NO_EMAIL_ADDRESS_SPECIFIED = "No e-mail address specified";
+    private static final String NO_MEMBER_FOUND = "No member found in the database with e-mail address {}";
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final MemberRepository memberRepository;
     private final MailService mailService;
@@ -97,7 +101,7 @@ public class AccountController {
 
         // e-mail address has not been specified
         if (checkAccountRequest.getEmail() == null || checkAccountRequest.getEmail().isEmpty()) {
-            log.info("No e-mail address specified");
+            log.info(NO_EMAIL_ADDRESS_SPECIFIED);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
@@ -111,17 +115,17 @@ public class AccountController {
         }
 
         // account exist, OTP has been sent and is still valid (OTP was generated less than OTP_VALIDITY_MINUTES ago)
-        final LocalDateTime now = LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS));
+        final LocalDateTime now = DateTimeUtils.nowUtc();
         final LocalDateTime expiryThreshold = now.minusMinutes(OTP_VALIDITY_MINUTES);
         if (!member.get().isVerified() && member.get().getOtp() != null && member.get().getOtpDate() != null
-            && member.get().getOtpDate().isAfter(expiryThreshold)) {
+                && member.get().getOtpDate().isAfter(expiryThreshold)) {
             log.info("Account with e-mail address {} exist, OTP has been sent and is still valid", checkAccountRequest.getEmail());
             return ResponseEntity.status(HttpStatus.FOUND).build();
         }
 
         // account exist, OTP has been sent but is not valid anymore (OTP was generated more than OTP_VALIDITY_MINUTES ago)
         if (!member.get().isVerified() && member.get().getOtp() != null && member.get().getOtpDate() != null
-            && member.get().getOtpDate().isBefore(expiryThreshold)) {
+                && member.get().getOtpDate().isBefore(expiryThreshold)) {
             log.info("Account with e-mail address {} exist, OTP has been sent but is not valid anymore", checkAccountRequest.getEmail());
             return ResponseEntity.status(HttpStatus.EXPECTATION_FAILED).build();
         }
@@ -160,7 +164,7 @@ public class AccountController {
 
         // e-mail address has not been specified
         if (preRegisterRequest.getEmail() == null || preRegisterRequest.getEmail().isEmpty()) {
-            log.info("No e-mail address specified");
+            log.info(NO_EMAIL_ADDRESS_SPECIFIED);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
@@ -187,10 +191,10 @@ public class AccountController {
         member.setFirstName(preRegisterRequest.getFirstName());
         member.setLastName(preRegisterRequest.getLastName());
         member.setEmail(preRegisterRequest.getEmail());
-        member.setCreatedOn(LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS)));
+        member.setCreatedOn(DateTimeUtils.nowUtc());
         // generate 4-digits OTP
-        member.setOtp(String.format("%04d", ThreadLocalRandom.current().nextInt(10000)));
-        member.setOtpDate(LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS)));
+        member.setOtp(String.format("%04d", SECURE_RANDOM.nextInt(10000)));
+        member.setOtpDate(DateTimeUtils.nowUtc());
         member.setRole(Member.Role.ROLE_USER);
         memberRepository.save(member);
 
@@ -228,13 +232,13 @@ public class AccountController {
      * </ul>
      */
     @PostMapping("/rest/resendOtp")
-    public ResponseEntity<?> resendOtp(@RequestBody ResendOtpRequest resendOtpRequest) {
+    public ResponseEntity<Object> resendOtp(@RequestBody ResendOtpRequest resendOtpRequest) {
 
         log.info("Call to resendOtp REST endpoint");
 
         // e-mail address has not been specified
         if (resendOtpRequest.getEmail() == null || resendOtpRequest.getEmail().isEmpty()) {
-            log.info("No e-mail address specified");
+            log.info(NO_EMAIL_ADDRESS_SPECIFIED);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
@@ -250,8 +254,11 @@ public class AccountController {
         // enforce the resend cooldown so a flood of clicks (or a script) can't trigger a flood of mails to the user's inbox
         final LocalDateTime lastOtpDate = member.get().getOtpDate();
         if (lastOtpDate != null) {
-            final LocalDateTime now = LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS));
-            final long elapsedSeconds = Duration.between(lastOtpDate, now).getSeconds();
+            final LocalDateTime now = DateTimeUtils.nowUtc();
+            final long elapsedSeconds = Duration.between(
+                    lastOtpDate.atZone(ZoneId.of(ZONE_ID_EUROPE_PARIS)).toInstant(),
+                    now.atZone(ZoneId.of(ZONE_ID_EUROPE_PARIS)).toInstant()
+            ).getSeconds();
             if (elapsedSeconds < OTP_RESEND_COOLDOWN_SECONDS) {
                 final long secondsLeft = OTP_RESEND_COOLDOWN_SECONDS - elapsedSeconds;
                 log.info("Resend refused for {}, cooldown active, {} s left", resendOtpRequest.getEmail(), secondsLeft);
@@ -262,8 +269,8 @@ public class AccountController {
 
         // generate a new OTP and save the user — see comment on preRegister
         // for why we use nextInt(10000) + %04d instead of nextInt(1000, 10000)
-        member.get().setOtp(String.format("%04d", ThreadLocalRandom.current().nextInt(10000)));
-        member.get().setOtpDate(LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS)));
+        member.get().setOtp(String.format("%04d", SECURE_RANDOM.nextInt(10000)));
+        member.get().setOtpDate(DateTimeUtils.nowUtc());
         memberRepository.save(member.get());
         log.info("New OTP has been generated and saved for e-mail address {}", resendOtpRequest.getEmail());
 
@@ -300,7 +307,7 @@ public class AccountController {
 
         // e-mail address has not been specified
         if (confirmEmailRequest.getEmail() == null || confirmEmailRequest.getEmail().isEmpty()) {
-            log.info("No e-mail address specified");
+            log.info(NO_EMAIL_ADDRESS_SPECIFIED);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
@@ -315,14 +322,14 @@ public class AccountController {
 
         // member not found in the database
         if (optMember.isEmpty()) {
-            log.info("No member found in the database with e-mail address {}", confirmEmailRequest.getEmail());
+            log.info(NO_MEMBER_FOUND, confirmEmailRequest.getEmail());
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
 
         final Member member = optMember.get();
 
         // specified OTP has expired (generated more than OTP_VALIDITY_MINUTES ago)
-        final LocalDateTime now = LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS));
+        final LocalDateTime now = DateTimeUtils.nowUtc();
         if (member.getOtpDate() == null || member.getOtpDate().isBefore(now.minusMinutes(OTP_VALIDITY_MINUTES))) {
             log.info("Specified OTP has expired (otpDate = {}, now = {})", member.getOtpDate(), now);
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
@@ -370,7 +377,7 @@ public class AccountController {
         log.info("Call to verifyDevice REST endpoint");
 
         if (request.getEmail() == null || request.getEmail().isEmpty()) {
-            log.info("No e-mail address specified");
+            log.info(NO_EMAIL_ADDRESS_SPECIFIED);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
         if (request.getOtp() == null || request.getOtp().isEmpty()) {
@@ -384,14 +391,14 @@ public class AccountController {
 
         final Optional<Member> optMember = memberRepository.findByEmailCustom(request.getEmail());
         if (optMember.isEmpty()) {
-            log.info("No member found in the database with e-mail address {}", request.getEmail());
+            log.info(NO_MEMBER_FOUND, request.getEmail());
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
 
         final Member member = optMember.get();
 
         // same OTP validation as confirmEmail (expiry then match)
-        final LocalDateTime now = LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS));
+        final LocalDateTime now = DateTimeUtils.nowUtc();
         if (member.getOtpDate() == null || member.getOtpDate().isBefore(now.minusMinutes(OTP_VALIDITY_MINUTES))) {
             log.info("Specified OTP has expired (otpDate = {}, now = {})", member.getOtpDate(), now);
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
@@ -428,7 +435,7 @@ public class AccountController {
 
         // e-mail address has not been specified
         if (completeRegistrationRequest.getEmail() == null || completeRegistrationRequest.getEmail().isEmpty()) {
-            log.info("No e-mail address specified");
+            log.info(NO_EMAIL_ADDRESS_SPECIFIED);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
@@ -443,7 +450,7 @@ public class AccountController {
 
         // member not found in the database
         if (optMember.isEmpty()) {
-            log.info("No member found in the database with e-mail address {}", completeRegistrationRequest.getEmail());
+            log.info(NO_MEMBER_FOUND, completeRegistrationRequest.getEmail());
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
 
@@ -452,7 +459,7 @@ public class AccountController {
         // encode and store password
         member.setPassword(passwordEncoder.encode(completeRegistrationRequest.getPassword()));
         member.setRole(Member.Role.ROLE_USER);
-        member.setRegistrationDate(LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS)));
+        member.setRegistrationDate(DateTimeUtils.nowUtc());
         memberRepository.save(member);
 
         log.info("Registration completed for member {}", member.getEmail());
@@ -477,7 +484,7 @@ public class AccountController {
 
         // e-mail address has not been specified
         if (forgotPasswordRequest.getEmail() == null || forgotPasswordRequest.getEmail().isEmpty()) {
-            log.info("No e-mail address specified");
+            log.info(NO_EMAIL_ADDRESS_SPECIFIED);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
@@ -486,7 +493,7 @@ public class AccountController {
 
         // member not found in the database
         if (optMember.isEmpty()) {
-            log.info("No member found in the database with e-mail address {}", forgotPasswordRequest.getEmail());
+            log.info(NO_MEMBER_FOUND, forgotPasswordRequest.getEmail());
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
 
@@ -494,8 +501,8 @@ public class AccountController {
 
         // set new OTP — see comment on preRegister for why we use
         // nextInt(10000) + %04d instead of nextInt(9999)
-        member.setOtp(String.format("%04d", ThreadLocalRandom.current().nextInt(10000)));
-        member.setOtpDate(LocalDateTime.now(ZoneId.of(ZONE_ID_EUROPE_PARIS)));
+        member.setOtp(String.format("%04d", SECURE_RANDOM.nextInt(10000)));
+        member.setOtpDate(DateTimeUtils.nowUtc());
         memberRepository.save(member);
 
         // send forgot password e-mail

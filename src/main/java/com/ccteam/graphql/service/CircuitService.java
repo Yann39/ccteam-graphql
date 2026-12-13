@@ -44,6 +44,8 @@ import java.util.Optional;
 @Slf4j
 public class CircuitService {
 
+    private static final String CIRCUIT_NOT_FOUND_LOG_MESSAGE = "Circuit with id {} not found in the database";
+
     private final CircuitRepository circuitRepository;
     private final CountryRepository countryRepository;
     private final TrackRepository trackRepository;
@@ -104,7 +106,7 @@ public class CircuitService {
     public Circuit getCircuitById(Long id) {
         final Optional<Circuit> circuitOptional = circuitRepository.findByIdCustom(id);
         if (circuitOptional.isEmpty()) {
-            log.error("Circuit with id {} not found in the database", id);
+            log.error(CIRCUIT_NOT_FOUND_LOG_MESSAGE, id);
             throw new CustomGraphQLException("circuit_not_found", "Specified circuit has not been found in the database");
         }
         return circuitOptional.get();
@@ -146,7 +148,7 @@ public class CircuitService {
     public Circuit updateCircuit(long circuitId, String name, String countryCode, BigDecimal latitude, BigDecimal longitude, String website) {
         final Optional<Circuit> circuitOptional = circuitRepository.findByIdCustom(circuitId);
         if (circuitOptional.isEmpty()) {
-            log.error("Circuit with id {} not found in the database", circuitId);
+            log.error(CIRCUIT_NOT_FOUND_LOG_MESSAGE, circuitId);
             throw new CustomGraphQLException("circuit_not_found", "Specified circuit ID has not been found in the database");
         }
 
@@ -172,7 +174,7 @@ public class CircuitService {
     public Circuit deleteCircuit(long circuitId) {
         final Optional<Circuit> circuitOptional = circuitRepository.findByIdCustom(circuitId);
         if (circuitOptional.isEmpty()) {
-            log.error("Circuit with id {} not found in the database", circuitId);
+            log.error(CIRCUIT_NOT_FOUND_LOG_MESSAGE, circuitId);
             throw new CustomGraphQLException("circuit_not_found", "Specified circuit ID has not been found in the database");
         }
 

@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.service;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.config.graphql.CustomGraphQLException;
 import com.ccteam.graphql.entities.Bike;
 import com.ccteam.graphql.entities.Maintenance;
@@ -35,12 +36,12 @@ import com.ccteam.graphql.repository.MaintenancePlanRepository;
 import com.ccteam.graphql.repository.MaintenanceReminderRepository;
 import com.ccteam.graphql.repository.MaintenanceRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
@@ -120,11 +121,11 @@ public class MaintenanceService {
         final MaintenancePlan plan = maintenancePlanRepository.findByBikeId(bikeId).orElseGet(() -> {
             final MaintenancePlan created = new MaintenancePlan();
             created.setBike(bike);
-            created.setCreatedOn(LocalDateTime.now());
+            created.setCreatedOn(DateTimeUtils.nowUtc());
             return created;
         });
         if (plan.getId() != null) {
-            plan.setModifiedOn(LocalDateTime.now());
+            plan.setModifiedOn(DateTimeUtils.nowUtc());
         }
         plan.setIntervalKm(intervalKm);
         plan.setIntervalMonths(intervalMonths);
@@ -172,7 +173,7 @@ public class MaintenanceService {
 
         final Maintenance maintenance = new Maintenance();
         maintenance.setBike(bike);
-        maintenance.setCreatedOn(LocalDateTime.now());
+        maintenance.setCreatedOn(DateTimeUtils.nowUtc());
         fillMaintenance(maintenance, maintenanceDate, odometerKm, resetsPlan, comment, operations);
         maintenanceRepository.save(maintenance);
 
@@ -202,7 +203,7 @@ public class MaintenanceService {
         final Bike bike = maintenance.getBike();
 
         fillMaintenance(maintenance, maintenanceDate, odometerKm, resetsPlan, comment, operations);
-        maintenance.setModifiedOn(LocalDateTime.now());
+        maintenance.setModifiedOn(DateTimeUtils.nowUtc());
         maintenanceRepository.save(maintenance);
 
         updateOdometerFromMaintenance(bike, maintenance);
@@ -243,7 +244,7 @@ public class MaintenanceService {
             throw new CustomGraphQLException("odometer_invalid", "The odometer reading must be a positive number");
         }
         bike.setOdometerKm(odometerKm);
-        bike.setOdometerUpdatedOn(LocalDateTime.now());
+        bike.setOdometerUpdatedOn(DateTimeUtils.nowUtc());
         bikeRepository.save(bike);
         return buildView(bike);
     }
@@ -280,7 +281,7 @@ public class MaintenanceService {
         Long remainingDays = null;
         if (plan.getIntervalMonths() != null) {
             dueDate = lastMaintenance.getMaintenanceDate().plusMonths(plan.getIntervalMonths());
-            remainingDays = ChronoUnit.DAYS.between(LocalDate.now(), dueDate.toLocalDate());
+            remainingDays = ChronoUnit.DAYS.between(DateTimeUtils.nowUtc(), dueDate.toLocalDate());
         }
 
         Integer dueKm = null;
@@ -292,6 +293,20 @@ public class MaintenanceService {
             }
         }
 
+        final MaintenanceDueStatus status = getMaintenanceDueStatus(plan, remainingDays, remainingKm);
+
+        return new BikeMaintenanceView.Due(status, dueDate, dueKm, remainingDays, remainingKm);
+    }
+
+    /**
+     * Determine the maintenance due status based on the remaining days and kilometers.
+     *
+     * @param plan          The maintenance plan
+     * @param remainingDays The remaining days until the next maintenance, may be {@code null}
+     * @param remainingKm   The remaining kilometers until the next maintenance, may be {@code null}
+     * @return The maintenance due status
+     */
+    private static @NonNull MaintenanceDueStatus getMaintenanceDueStatus(MaintenancePlan plan, Long remainingDays, Integer remainingKm) {
         final MaintenanceDueStatus status;
         if (remainingDays == null && remainingKm == null) {
             status = MaintenanceDueStatus.UNKNOWN;
@@ -303,8 +318,7 @@ public class MaintenanceService {
         } else {
             status = MaintenanceDueStatus.OK;
         }
-
-        return new BikeMaintenanceView.Due(status, dueDate, dueKm, remainingDays, remainingKm);
+        return status;
     }
 
     /**
@@ -332,6 +346,16 @@ public class MaintenanceService {
     public record NextDue(Long lastMaintenanceId, BikeMaintenanceView.Due due) {
     }
 
+    /**
+     * Fill the maintenance entity with the given data, validating it.
+     *
+     * @param maintenance     The maintenance entity to fill
+     * @param maintenanceDate The maintenance date as ISO 8601 string
+     * @param odometerKm      The odometer reading at the time of the maintenance (optional)
+     * @param resetsPlan      Whether the maintenance restarts the plan countdown ({@code null} means yes)
+     * @param comment         A free comment (optional)
+     * @param operations      The operations performed, at least one
+     */
     private void fillMaintenance(Maintenance maintenance, String maintenanceDate, Integer odometerKm,
                                  Boolean resetsPlan, String comment, List<MaintenanceOperationInput> operations) {
         if (operations == null || operations.isEmpty()) {
@@ -381,6 +405,12 @@ public class MaintenanceService {
         }
     }
 
+    /**
+     * Build the maintenance view of a bike, with its plan and maintenances.
+     *
+     * @param bike The bike entity
+     * @return The maintenance view of the bike
+     */
     private BikeMaintenanceView buildView(Bike bike) {
         final MaintenancePlan plan = maintenancePlanRepository.findByBikeId(bike.getId()).orElse(null);
         final List<Maintenance> maintenances = maintenanceRepository.findByBikeIdWithOperations(bike.getId());
@@ -430,6 +460,13 @@ public class MaintenanceService {
                 .toList();
     }
 
+    /**
+     * Get the owned bike by its ID and the owner's email.
+     *
+     * @param bikeId The ID of the bike
+     * @param email  The email of the owner
+     * @return The owned bike
+     */
     private Bike getOwnedBike(Long bikeId, String email) {
         final Bike bike = bikeRepository.findById(bikeId).orElseThrow(() -> {
             log.error("Bike with id {} not found", bikeId);
@@ -439,6 +476,13 @@ public class MaintenanceService {
         return bike;
     }
 
+    /**
+     * Get the owned maintenance by its ID and the owner's email.
+     *
+     * @param maintenanceId The ID of the maintenance
+     * @param email         The email of the owner
+     * @return The owned maintenance
+     */
     private Maintenance getOwnedMaintenance(Long maintenanceId, String email) {
         final Maintenance maintenance = maintenanceRepository.findById(maintenanceId).orElseThrow(() -> {
             log.error("Maintenance with id {} not found", maintenanceId);
@@ -448,6 +492,13 @@ public class MaintenanceService {
         return maintenance;
     }
 
+    /**
+     * Check that the bike belongs to the member with the given email.
+     *
+     * @param bike  The bike to check
+     * @param email The email of the member
+     * @throws CustomGraphQLException If the bike does not belong to the member
+     */
     private static void checkOwnership(Bike bike, String email) {
         if (bike.getMember() == null || !bike.getMember().getEmail().equalsIgnoreCase(email)) {
             log.warn("Member {} tried to access the maintenance data of bike {} which is not theirs", email,

@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.entities;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -78,7 +79,7 @@ public class MembershipFee {
      * Creation timestamp for the membership fee record.
      */
     @Column(nullable = false)
-    private LocalDateTime createdOn = LocalDateTime.now();
+    private LocalDateTime createdOn = DateTimeUtils.nowUtc();
 
     /**
      * Last modification timestamp for the fee record.

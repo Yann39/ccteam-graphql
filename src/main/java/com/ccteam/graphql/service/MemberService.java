@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.service;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.config.graphql.CustomGraphQLException;
 import com.ccteam.graphql.entities.*;
 import com.ccteam.graphql.enums.BoardRole;
@@ -30,7 +31,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
@@ -44,6 +44,8 @@ import java.util.Optional;
 @Service
 @Slf4j
 public class MemberService {
+
+    private static final String MEMBER_NOT_FOUND_LOG = "Member with id {} not found in the database";
 
     private final MemberRepository memberRepository;
     private final MembershipFeeRepository membershipFeeRepository;
@@ -86,7 +88,7 @@ public class MemberService {
     public Member getMemberById(Long id) {
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(id);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", id);
+            log.error(MEMBER_NOT_FOUND_LOG, id);
             throw new CustomGraphQLException("member_not_found", "Specified member has not been found in the database");
         }
         return memberOptional.get();
@@ -147,8 +149,8 @@ public class MemberService {
         member.setEmail(email);
         member.setPhone(phone);
         member.setRiderNumber(riderNumber);
-        member.setRegistrationDate(LocalDateTime.now());
-        member.setCreatedOn(LocalDateTime.now());
+        member.setRegistrationDate(DateTimeUtils.nowUtc());
+        member.setCreatedOn(DateTimeUtils.nowUtc());
         member.setRole(role);
 
         if (avatarFile != null) {
@@ -156,7 +158,7 @@ public class MemberService {
             final Attachment attachment = new Attachment();
             attachment.setFilename(avatarFileName);
             attachment.setFile(decoded);
-            attachment.setUploadDate(LocalDateTime.now());
+            attachment.setUploadDate(DateTimeUtils.nowUtc());
             member.setAvatar(attachment);
         }
 
@@ -185,7 +187,7 @@ public class MemberService {
                                Integer riderNumber, String avatarFile, String avatarFileName, Member.Role role) {
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found",
                     "Specified member ID has not been found in the database");
         }
@@ -197,7 +199,7 @@ public class MemberService {
         member.setPhone(phone);
         member.setRiderNumber(riderNumber);
         member.setRole(role);
-        member.setModifiedOn(LocalDateTime.now());
+        member.setModifiedOn(DateTimeUtils.nowUtc());
 
         if (avatarFile != null) {
             final byte[] decoded;
@@ -212,12 +214,12 @@ public class MemberService {
             if (member.getAvatar() != null) {
                 member.getAvatar().setFilename(avatarFileName);
                 member.getAvatar().setFile(decoded);
-                member.getAvatar().setUploadDate(LocalDateTime.now());
+                member.getAvatar().setUploadDate(DateTimeUtils.nowUtc());
             } else {
                 final Attachment attachment = new Attachment();
                 attachment.setFilename(avatarFileName);
                 attachment.setFile(decoded);
-                attachment.setUploadDate(LocalDateTime.now());
+                attachment.setUploadDate(DateTimeUtils.nowUtc());
                 member.setAvatar(attachment);
             }
         } else {
@@ -237,7 +239,7 @@ public class MemberService {
     public Member deleteMember(long memberId) {
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found",
                     "Specified member ID has not been found in the database");
         }
@@ -267,7 +269,7 @@ public class MemberService {
     public Member setBoardRole(long memberId, BoardRole boardRole) {
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found",
                     "Specified member ID has not been found in the database");
         }
@@ -300,7 +302,7 @@ public class MemberService {
     public Member setMemberPalette(long memberId, Integer headerPalette) {
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found", "Specified member ID has not been found in the database");
         }
         final Member member = memberOptional.get();
@@ -354,7 +356,7 @@ public class MemberService {
         }
 
         member.setPassword(passwordEncoder.encode(newPasscode));
-        member.setModifiedOn(LocalDateTime.now());
+        member.setModifiedOn(DateTimeUtils.nowUtc());
         memberRepository.save(member);
         log.info("Passcode successfully updated for {}", email);
         return true;
@@ -372,7 +374,7 @@ public class MemberService {
     public MembershipFee addMembershipFee(Long memberId, Integer year, Float amount, boolean paid) {
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found", "Specified member ID has not been found in the database");
         }
 
@@ -387,7 +389,7 @@ public class MemberService {
         fee.setYear(year);
         fee.setAmount(amount);
         fee.setPaid(paid);
-        fee.setCreatedOn(LocalDateTime.now());
+        fee.setCreatedOn(DateTimeUtils.nowUtc());
 
         return membershipFeeRepository.save(fee);
     }
@@ -412,7 +414,7 @@ public class MemberService {
         fee.setYear(year);
         fee.setAmount(amount);
         fee.setPaid(paid);
-        fee.setModifiedOn(LocalDateTime.now());
+        fee.setModifiedOn(DateTimeUtils.nowUtc());
 
         return membershipFeeRepository.save(fee);
     }

@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.entities;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -76,7 +77,7 @@ public class TrustedDevice {
      * Timestamp when the device was first trusted.
      */
     @Column(nullable = false)
-    private LocalDateTime createdOn = LocalDateTime.now();
+    private LocalDateTime createdOn = DateTimeUtils.nowUtc();
 
     /**
      * Timestamp of the last successful authentication from this device.

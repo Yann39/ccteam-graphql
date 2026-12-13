@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql.service;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.config.graphql.CustomGraphQLException;
 import com.ccteam.graphql.entities.*;
 import com.ccteam.graphql.model.EventSessionGroupInput;
@@ -30,12 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -59,6 +55,15 @@ public class EventService {
      * events do exist, it is only there to reject nonsense.
      */
     private static final int MAX_SESSION_DURATION_MINUTES = 600;
+
+    private static final String EVENT_NOT_FOUND_LOG =
+            "Event with id {} not found in the database";
+    private static final String MEMBER_NOT_FOUND_LOG =
+            "Member with id {} not found in the database";
+    private static final String TRACK_NOT_FOUND_LOG =
+            "Track with id {} not found in the database";
+    private static final String ORGANIZER_NOT_FOUND_LOG =
+            "Organizer with id {} not found in the database";
 
     private final EventRepository eventRepository;
     private final TrackRepository trackRepository;
@@ -137,7 +142,7 @@ public class EventService {
     public Event getEventById(Long id) {
         final Optional<Event> eventOptional = eventRepository.findByIdCustom(id);
         if (eventOptional.isEmpty()) {
-            log.error("Event with id {} not found in the database", id);
+            log.error(EVENT_NOT_FOUND_LOG, id);
             throw new CustomGraphQLException("event_not_found", "Specified event has not been found in the database");
         }
         return eventOptional.get();
@@ -171,21 +176,21 @@ public class EventService {
                              long organizerId, BigDecimal price, long memberId) {
         final Optional<Track> trackOptional = trackRepository.findByIdCustom(trackId);
         if (trackOptional.isEmpty()) {
-            log.error("Track with id {} not found in the database", trackId);
+            log.error(TRACK_NOT_FOUND_LOG, trackId);
             throw new CustomGraphQLException("track_not_found",
                     "Specified track ID has not been found in the database");
         }
 
         final Optional<Organizer> organizerOptional = organizerRepository.findById(organizerId);
         if (organizerOptional.isEmpty()) {
-            log.error("Organizer with id {} not found in the database", organizerId);
+            log.error(ORGANIZER_NOT_FOUND_LOG, organizerId);
             throw new CustomGraphQLException("organizer_not_found",
                     "Specified organizer ID has not been found in the database");
         }
 
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found",
                     "Specified member ID has not been found in the database");
         }
@@ -199,7 +204,7 @@ public class EventService {
         event.setOrganizer(organizerOptional.get());
         event.setPrice(price);
         event.setCreatedBy(memberOptional.get());
-        event.setCreatedOn(LocalDateTime.now());
+        event.setCreatedOn(DateTimeUtils.nowUtc());
         return eventRepository.save(event);
     }
 
@@ -222,28 +227,28 @@ public class EventService {
                              long trackId, long organizerId, BigDecimal price, long memberId) {
         final Optional<Event> eventOptional = eventRepository.findByIdCustom(eventId);
         if (eventOptional.isEmpty()) {
-            log.error("Event with id {} not found in the database", eventId);
+            log.error(EVENT_NOT_FOUND_LOG, eventId);
             throw new CustomGraphQLException("event_not_found",
                     "Specified event ID has not been found in the database");
         }
 
         final Optional<Track> trackOptional = trackRepository.findByIdCustom(trackId);
         if (trackOptional.isEmpty()) {
-            log.error("Track with id {} not found in the database", trackId);
+            log.error(TRACK_NOT_FOUND_LOG, trackId);
             throw new CustomGraphQLException("track_not_found",
                     "Specified track ID has not been found in the database");
         }
 
         final Optional<Organizer> organizerOptional = organizerRepository.findById(organizerId);
         if (organizerOptional.isEmpty()) {
-            log.error("Organizer with id {} not found in the database", organizerId);
+            log.error(ORGANIZER_NOT_FOUND_LOG, organizerId);
             throw new CustomGraphQLException("organizer_not_found",
                     "Specified organizer ID has not been found in the database");
         }
 
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found",
                     "Specified member ID has not been found in the database");
         }
@@ -264,7 +269,7 @@ public class EventService {
         event.setOrganizer(organizerOptional.get());
         event.setPrice(price);
         event.setModifiedBy(memberOptional.get());
-        event.setModifiedOn(LocalDateTime.now());
+        event.setModifiedOn(DateTimeUtils.nowUtc());
         return eventRepository.save(event);
     }
 
@@ -278,7 +283,7 @@ public class EventService {
     public Event deleteEvent(long eventId) {
         final Optional<Event> eventOptional = eventRepository.findByIdCustom(eventId);
         if (eventOptional.isEmpty()) {
-            log.error("Event with id {} not found in the database", eventId);
+            log.error(EVENT_NOT_FOUND_LOG, eventId);
             throw new CustomGraphQLException("event_not_found",
                     "Specified event ID has not been found in the database");
         }
@@ -306,14 +311,14 @@ public class EventService {
         // check that the event exists
         final Optional<Event> eventOptional = eventRepository.findByIdCustom(eventId);
         if (eventOptional.isEmpty()) {
-            log.error("Event with id {} not found in the database", eventId);
+            log.error(EVENT_NOT_FOUND_LOG, eventId);
             throw new CustomGraphQLException("event_not_found", "Specified event has not been found in the database");
         }
 
         // check that the member exists
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found", "Specified member has not been found in the database");
         }
 
@@ -334,7 +339,7 @@ public class EventService {
         participation.setEvent(event);
         participation.setMember(memberOptional.get());
         participation.setBike(bike);
-        participation.setCreatedOn(LocalDateTime.now());
+        participation.setCreatedOn(DateTimeUtils.nowUtc());
         event.getParticipants().add(participation);
 
         // save the event to persist the new participation
@@ -356,7 +361,7 @@ public class EventService {
 
         final Optional<Event> eventOptional = eventRepository.findByIdCustom(eventId);
         if (eventOptional.isEmpty()) {
-            log.error("Event with id {} not found in the database", eventId);
+            log.error(EVENT_NOT_FOUND_LOG, eventId);
             throw new CustomGraphQLException("event_not_found", "Specified event has not been found in the database");
         }
 
@@ -396,7 +401,7 @@ public class EventService {
 
         final Optional<Event> eventOptional = eventRepository.findByIdCustom(eventId);
         if (eventOptional.isEmpty()) {
-            log.error("Event with id {} not found in the database", eventId);
+            log.error(EVENT_NOT_FOUND_LOG, eventId);
             throw new CustomGraphQLException("event_not_found", "Specified event has not been found in the database");
         }
 
@@ -468,7 +473,7 @@ public class EventService {
 
         final Optional<Event> eventOptional = eventRepository.findByIdCustom(eventId);
         if (eventOptional.isEmpty()) {
-            log.error("Event with id {} not found in the database", eventId);
+            log.error(EVENT_NOT_FOUND_LOG, eventId);
             throw new CustomGraphQLException("event_not_found", "Specified event has not been found in the database");
         }
 
@@ -477,7 +482,7 @@ public class EventService {
         final Optional<EventMember> participationOptional = event.getParticipants().stream()
                 .filter(em -> em.getMember().getId().equals(memberId)).findFirst();
         if (participationOptional.isEmpty()) {
-            log.error("Member with id {} is not registered to event id {}, cannot set sessions", memberId, eventId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_registered_to_event",
                     "Specified member is not registered to specified event");
         }
@@ -514,7 +519,7 @@ public class EventService {
     public Event setEventMemberComment(long eventId, long memberId, String comment) throws CustomGraphQLException {
         final Optional<Event> eventOptional = eventRepository.findByIdCustom(eventId);
         if (eventOptional.isEmpty()) {
-            log.error("Event with id {} not found in the database", eventId);
+            log.error(EVENT_NOT_FOUND_LOG, eventId);
             throw new CustomGraphQLException("event_not_found", "Specified event has not been found in the database");
         }
 
@@ -523,7 +528,7 @@ public class EventService {
         final Optional<EventMember> participationOptional = event.getParticipants().stream()
                 .filter(em -> em.getMember().getId().equals(memberId)).findFirst();
         if (participationOptional.isEmpty()) {
-            log.error("Member with id {} is not registered to event id {}, cannot set comment", memberId, eventId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_registered_to_event",
                     "Specified member is not registered to specified event");
         }
@@ -596,13 +601,13 @@ public class EventService {
         // check that event exists
         final Optional<Event> eventOptional = eventRepository.findByIdCustom(eventId);
         if (eventOptional.isEmpty()) {
-            log.error("Event with id {} not found in the database", eventId);
+            log.error(EVENT_NOT_FOUND_LOG, eventId);
             throw new CustomGraphQLException("event_not_found", "Specified event has not been found in the database");
         }
 
         // check that member exists
         if (!memberRepository.existsById(memberId)) {
-            log.error("Member with id {} not found in the database", memberId);
+            log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found", "Specified member has not been found in the database");
         }
 
