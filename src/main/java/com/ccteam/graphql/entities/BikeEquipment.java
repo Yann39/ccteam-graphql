@@ -67,6 +67,12 @@ public class BikeEquipment {
     private String designation;
 
     /**
+     * Reference number of the part (optional), maximum 64 characters, e.g. the manufacturer part number.
+     */
+    @Column(length = 64)
+    private String reference;
+
+    /**
      * Price of the part, in {@link #currency} (optional).
      */
     @Column(precision = 10, scale = 2)

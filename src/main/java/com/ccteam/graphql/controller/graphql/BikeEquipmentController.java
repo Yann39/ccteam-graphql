@@ -71,6 +71,7 @@ public class BikeEquipmentController {
      *
      * @param bikeId         The bike ID
      * @param designation    The name of the part
+     * @param reference      The reference number of the part (optional)
      * @param price          The price (optional)
      * @param currency       The currency of the price
      * @param comment        A free comment (optional)
@@ -82,6 +83,7 @@ public class BikeEquipmentController {
     @MutationMapping
     public List<BikeEquipment> createBikeEquipment(@Argument Long bikeId,
                                                    @Argument String designation,
+                                                   @Argument String reference,
                                                    @Argument Double price,
                                                    @Argument CurrencyCode currency,
                                                    @Argument String comment,
@@ -89,8 +91,8 @@ public class BikeEquipmentController {
                                                    Authentication authentication) {
         log.info("Received call to createBikeEquipment with parameters bikeId = {}, designation = {}",
                 bikeId, designation);
-        return bikeEquipmentService.createBikeEquipment(bikeId, designation, price, currency, comment, purchaseDate,
-                authentication.getName());
+        return bikeEquipmentService.createBikeEquipment(bikeId, designation, reference, price, currency, comment,
+                purchaseDate, authentication.getName());
     }
 
     /**
@@ -98,6 +100,7 @@ public class BikeEquipmentController {
      *
      * @param equipmentId    The equipment ID
      * @param designation    The name of the part
+     * @param reference      The reference number of the part (optional)
      * @param price          The price (optional)
      * @param currency       The currency of the price
      * @param comment        A free comment (optional)
@@ -109,6 +112,7 @@ public class BikeEquipmentController {
     @MutationMapping
     public List<BikeEquipment> updateBikeEquipment(@Argument Long equipmentId,
                                                    @Argument String designation,
+                                                   @Argument String reference,
                                                    @Argument Double price,
                                                    @Argument CurrencyCode currency,
                                                    @Argument String comment,
@@ -116,8 +120,8 @@ public class BikeEquipmentController {
                                                    Authentication authentication) {
         log.info("Received call to updateBikeEquipment with parameters equipmentId = {}, designation = {}",
                 equipmentId, designation);
-        return bikeEquipmentService.updateBikeEquipment(equipmentId, designation, price, currency, comment,
-                purchaseDate, authentication.getName());
+        return bikeEquipmentService.updateBikeEquipment(equipmentId, designation, reference, price, currency,
+                comment, purchaseDate, authentication.getName());
     }
 
     /**

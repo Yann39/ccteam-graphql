@@ -96,3 +96,10 @@
 - Upgraded MariaDB client to version 4.0.0
 - Upgraded Java JWT library to version 4.6.2
 - Upgraded Firebase admin SDK to version 9.12.0
+
+# 1.3.3
+
+in progress
+
+- Added possibility to pass the purchase date when creating or modifying a bike equipment
+- Added possibility to pass the reference number when creating or modifying a bike equipment

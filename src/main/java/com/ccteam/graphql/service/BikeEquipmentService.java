@@ -58,6 +58,11 @@ public class BikeEquipmentService {
     static final int DESIGNATION_MAX_LENGTH = 128;
 
     /**
+     * Maximum length of the reference, the size of the database column.
+     */
+    static final int REFERENCE_MAX_LENGTH = 64;
+
+    /**
      * Maximum length of the comment, the size of the database column.
      */
     static final int COMMENT_MAX_LENGTH = 500;
@@ -86,17 +91,18 @@ public class BikeEquipmentService {
     /**
      * Add an equipment to the given bike.
      *
-     * @param bikeId      The bike id
-     * @param designation The name of the part
-     * @param price       The price (optional)
-     * @param currency    The currency of the price ({@code null} means CHF)
+     * @param bikeId       The bike id
+     * @param designation  The name of the part
+     * @param reference    The reference number of the part (optional)
+     * @param price        The price (optional)
+     * @param currency     The currency of the price ({@code null} means CHF)
      * @param comment      A free comment (optional)
      * @param purchaseDate The purchase date as ISO 8601 string (optional)
      * @param email        The e-mail of the authenticated member, who must own the bike
      * @return The updated equipments of the bike
      */
     @Transactional
-    public List<BikeEquipment> createBikeEquipment(Long bikeId, String designation, Double price,
+    public List<BikeEquipment> createBikeEquipment(Long bikeId, String designation, String reference, Double price,
                                                    CurrencyCode currency, String comment, String purchaseDate,
                                                    String email) {
         final Bike bike = getOwnedBike(bikeId, email);
@@ -107,7 +113,7 @@ public class BikeEquipmentService {
         // added at the end of the list
         equipment.setPosition(equipments.isEmpty() ? 0 : equipments.getLast().getPosition() + 1);
         equipment.setCreatedOn(DateTimeUtils.nowUtc());
-        fillEquipment(equipment, designation, price, currency, comment, purchaseDate);
+        fillEquipment(equipment, designation, reference, price, currency, comment, purchaseDate);
         bikeEquipmentRepository.save(equipment);
 
         return bikeEquipmentRepository.findByBikeIdOrderByPositionAscIdAsc(bikeId);
@@ -116,22 +122,23 @@ public class BikeEquipmentService {
     /**
      * Update an existing equipment.
      *
-     * @param equipmentId The equipment id
-     * @param designation The name of the part
-     * @param price       The price (optional)
-     * @param currency    The currency of the price ({@code null} means CHF)
+     * @param equipmentId  The equipment id
+     * @param designation  The name of the part
+     * @param reference    The reference number of the part (optional)
+     * @param price        The price (optional)
+     * @param currency     The currency of the price ({@code null} means CHF)
      * @param comment      A free comment (optional)
      * @param purchaseDate The purchase date as ISO 8601 string (optional)
      * @param email        The e-mail of the authenticated member, who must own the bike
      * @return The updated equipments of the bike
      */
     @Transactional
-    public List<BikeEquipment> updateBikeEquipment(Long equipmentId, String designation, Double price,
-                                                   CurrencyCode currency, String comment, String purchaseDate,
-                                                   String email) {
+    public List<BikeEquipment> updateBikeEquipment(Long equipmentId, String designation, String reference,
+                                                   Double price, CurrencyCode currency, String comment,
+                                                   String purchaseDate, String email) {
         final BikeEquipment equipment = getOwnedEquipment(equipmentId, email);
 
-        fillEquipment(equipment, designation, price, currency, comment, purchaseDate);
+        fillEquipment(equipment, designation, reference, price, currency, comment, purchaseDate);
         equipment.setModifiedOn(DateTimeUtils.nowUtc());
         bikeEquipmentRepository.save(equipment);
 
@@ -187,8 +194,8 @@ public class BikeEquipmentService {
         return bikeEquipmentRepository.findByBikeIdOrderByPositionAscIdAsc(bikeId);
     }
 
-    private void fillEquipment(BikeEquipment equipment, String designation, Double price, CurrencyCode currency,
-                               String comment, String purchaseDate) {
+    private void fillEquipment(BikeEquipment equipment, String designation, String reference, Double price,
+                               CurrencyCode currency, String comment, String purchaseDate) {
         if (designation == null || designation.isBlank()) {
             throw new CustomGraphQLException("bike_equipment_designation_required",
                     "An equipment needs a designation");
@@ -197,6 +204,11 @@ public class BikeEquipmentService {
         if (trimmedDesignation.length() > DESIGNATION_MAX_LENGTH) {
             throw new CustomGraphQLException("bike_equipment_designation_too_long",
                     "The designation of an equipment is limited to " + DESIGNATION_MAX_LENGTH + " characters");
+        }
+        final String trimmedReference = reference == null || reference.isBlank() ? null : reference.trim();
+        if (trimmedReference != null && trimmedReference.length() > REFERENCE_MAX_LENGTH) {
+            throw new CustomGraphQLException("bike_equipment_reference_too_long",
+                    "The reference of an equipment is limited to " + REFERENCE_MAX_LENGTH + " characters");
         }
         final String trimmedComment = comment == null || comment.isBlank() ? null : comment.trim();
         if (trimmedComment != null && trimmedComment.length() > COMMENT_MAX_LENGTH) {
@@ -218,6 +230,7 @@ public class BikeEquipmentService {
         }
 
         equipment.setDesignation(trimmedDesignation);
+        equipment.setReference(trimmedReference);
         equipment.setPrice(price != null ? BigDecimal.valueOf(price).setScale(2, RoundingMode.HALF_UP) : null);
         equipment.setCurrency(currency != null ? currency : CurrencyCode.CHF);
         equipment.setComment(trimmedComment);

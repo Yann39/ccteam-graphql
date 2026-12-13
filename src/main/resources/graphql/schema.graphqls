@@ -118,8 +118,8 @@ type Mutation {
     deleteMaintenance(maintenanceId: Long!): BikeMaintenance
     updateBikeOdometer(bikeId: Long!, odometerKm: Int!): BikeMaintenance
 
-    createBikeEquipment(bikeId: Long!, designation: String!, price: Float, currency: CurrencyCode!, comment: String, purchaseDate: String): [BikeEquipment!]!
-    updateBikeEquipment(equipmentId: Long!, designation: String!, price: Float, currency: CurrencyCode!, comment: String, purchaseDate: String): [BikeEquipment!]!
+    createBikeEquipment(bikeId: Long!, designation: String!, reference: String, price: Float, currency: CurrencyCode!, comment: String, purchaseDate: String): [BikeEquipment!]!
+    updateBikeEquipment(equipmentId: Long!, designation: String!, reference: String, price: Float, currency: CurrencyCode!, comment: String, purchaseDate: String): [BikeEquipment!]!
     deleteBikeEquipment(equipmentId: Long!): [BikeEquipment!]!
     reorderBikeEquipments(bikeId: Long!, equipmentIds: [Long!]!): [BikeEquipment!]!
 
@@ -204,6 +204,7 @@ type MaintenanceDue {
 type BikeEquipment {
     id: ID!
     designation: String!
+    reference: String
     price: Float
     currency: CurrencyCode!
     comment: String
