@@ -1,6 +1,6 @@
 # 1.3.3
 
-in progress
+2026-12-14
 
 - Added possibility to pass the purchase date when creating or modifying a bike equipment
 - Added possibility to pass the reference number when creating or modifying a bike equipment
