@@ -103,3 +103,4 @@ in progress
 
 - Added possibility to pass the purchase date when creating or modifying a bike equipment
 - Added possibility to pass the reference number when creating or modifying a bike equipment
+- Fixed an error appearing when accessing the bike details page if the bike had defined maintenance plans

@@ -281,7 +281,7 @@ public class MaintenanceService {
         Long remainingDays = null;
         if (plan.getIntervalMonths() != null) {
             dueDate = lastMaintenance.getMaintenanceDate().plusMonths(plan.getIntervalMonths());
-            remainingDays = ChronoUnit.DAYS.between(DateTimeUtils.nowUtc(), dueDate.toLocalDate());
+            remainingDays = ChronoUnit.DAYS.between(DateTimeUtils.nowUtc().toLocalDate(), dueDate.toLocalDate());
         }
 
         Integer dueKm = null;
