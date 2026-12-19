@@ -221,13 +221,13 @@ class EventControllerTest {
                               "name": "Organizer A"
                             },
                             "price": 180,
-                            "createdOn": "2018-04-11 20:41:05",
+                            "createdOn": "2018-04-11 22:41:05",
                             "createdBy": {
                               "id": "1",
                               "firstName": "Bob",
                               "lastName": "Douglas"
                             },
-                            "modifiedOn": "2018-04-11 20:46:17",
+                            "modifiedOn": "2018-04-11 22:46:17",
                             "modifiedBy": {
                               "id": "2",
                               "firstName": "John",
@@ -271,7 +271,7 @@ class EventControllerTest {
                               "name": "Organizer B"
                             },
                             "price": 240,
-                            "createdOn": "2019-01-29 22:15:14",
+                            "createdOn": "2019-01-29 23:15:14",
                             "createdBy": {
                               "id": "1",
                               "firstName": "Bob",
@@ -328,13 +328,13 @@ class EventControllerTest {
                               "name": "Organizer A"
                             },
                             "price": 180,
-                            "createdOn": "2018-04-11 20:41:05",
+                            "createdOn": "2018-04-11 22:41:05",
                             "createdBy": {
                               "id": "1",
                               "firstName": "Bob",
                               "lastName": "Douglas"
                             },
-                            "modifiedOn": "2018-04-11 20:46:17",
+                            "modifiedOn": "2018-04-11 22:46:17",
                             "modifiedBy": {
                               "id": "2",
                               "firstName": "John",
@@ -405,13 +405,13 @@ class EventControllerTest {
                               "name": "Organizer A"
                             },
                             "price": 180,
-                            "createdOn": "2018-04-11 20:41:05",
+                            "createdOn": "2018-04-11 22:41:05",
                             "createdBy": {
                               "id": "1",
                               "firstName": "Bob",
                               "lastName": "Douglas"
                             },
-                            "modifiedOn": "2018-04-11 20:46:17",
+                            "modifiedOn": "2018-04-11 22:46:17",
                             "modifiedBy": {
                               "id": "2",
                               "firstName": "John",
@@ -484,13 +484,13 @@ class EventControllerTest {
                               "name": "Organizer A"
                             },
                             "price": 180,
-                            "createdOn": "2018-04-11 20:41:05",
+                            "createdOn": "2018-04-11 22:41:05",
                             "createdBy": {
                               "id": "1",
                               "firstName": "Bob",
                               "lastName": "Douglas"
                             },
-                            "modifiedOn": "2018-04-11 20:46:17",
+                            "modifiedOn": "2018-04-11 22:46:17",
                             "modifiedBy": {
                               "id": "2",
                               "firstName": "John",
@@ -568,7 +568,7 @@ class EventControllerTest {
                             "name": "Organizer B"
                           },
                           "price": 240,
-                          "createdOn": "2019-01-29 22:15:14",
+                          "createdOn": "2019-01-29 23:15:14",
                           "createdBy": {
                             "id": "1",
                             "firstName": "Bob",
@@ -639,13 +639,13 @@ class EventControllerTest {
                               "name": "Organizer A"
                             },
                             "price": 180,
-                            "createdOn": "2018-04-11 20:41:05",
+                            "createdOn": "2018-04-11 22:41:05",
                             "createdBy": {
                               "id": "1",
                               "firstName": "Bob",
                               "lastName": "Douglas"
                             },
-                            "modifiedOn": "2018-04-11 20:46:17",
+                            "modifiedOn": "2018-04-11 22:46:17",
                             "modifiedBy": {
                               "id": "2",
                               "firstName": "John",

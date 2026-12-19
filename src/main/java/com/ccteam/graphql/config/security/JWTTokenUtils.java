@@ -29,8 +29,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 
 /**
  * JWT token utilities.
@@ -41,8 +39,6 @@ import java.time.ZoneId;
 @Component
 @Slf4j
 public class JWTTokenUtils {
-
-    public static final String ZONE_ID_EUROPE_PARIS = "Europe/Paris";
 
     private final JWTTokenProperties jwtTokenProperties;
 
@@ -72,11 +68,10 @@ public class JWTTokenUtils {
      */
     public String generateToken(String subject, String role) {
         log.info("Calling JWTTokenUtils generateToken");
-        final LocalDateTime now = DateTimeUtils.nowUtc();
-        final Instant instant = now.plusSeconds(
-                jwtTokenProperties.getExpirationTime() / 1000).atZone(ZoneId.of(ZONE_ID_EUROPE_PARIS)).toInstant();
+        // an instant, no time zone involved
+        final Instant instant = Instant.now().plusMillis(jwtTokenProperties.getExpirationTime());
 
-        log.info("Building JWT... it will expire on {}", instant.atZone(ZoneId.of(ZONE_ID_EUROPE_PARIS)));
+        log.info("Building JWT... it will expire on {}", instant.atZone(DateTimeUtils.EUROPE_PARIS));
 
         return JWT.create()
                 .withSubject(subject)

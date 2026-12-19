@@ -244,7 +244,8 @@ public class MaintenanceService {
             throw new CustomGraphQLException("odometer_invalid", "The odometer reading must be a positive number");
         }
         bike.setOdometerKm(odometerKm);
-        bike.setOdometerUpdatedOn(DateTimeUtils.nowUtc());
+        // a club date like the maintenance date it is also taken from, compared with the event dates by the app
+        bike.setOdometerUpdatedOn(DateTimeUtils.nowParis());
         bikeRepository.save(bike);
         return buildView(bike);
     }
@@ -281,7 +282,9 @@ public class MaintenanceService {
         Long remainingDays = null;
         if (plan.getIntervalMonths() != null) {
             dueDate = lastMaintenance.getMaintenanceDate().plusMonths(plan.getIntervalMonths());
-            remainingDays = ChronoUnit.DAYS.between(DateTimeUtils.nowUtc().toLocalDate(), dueDate.toLocalDate());
+            // the maintenance date is a day of the club, compare with the day of the club (not UTC, a day behind
+            // until 01:00 or 02:00)
+            remainingDays = ChronoUnit.DAYS.between(DateTimeUtils.todayParis(), dueDate.toLocalDate());
         }
 
         Integer dueKm = null;

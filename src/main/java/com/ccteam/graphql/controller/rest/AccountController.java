@@ -39,7 +39,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Collections;
 import java.util.Optional;
 
@@ -55,7 +54,6 @@ import java.util.Optional;
 @Slf4j
 public class AccountController {
 
-    public static final String ZONE_ID_EUROPE_PARIS = "Europe/Paris";
     public static final int OTP_RESEND_COOLDOWN_SECONDS = 60;
     public static final int OTP_VALIDITY_MINUTES = 10;
     private static final String NO_EMAIL_ADDRESS_SPECIFIED = "No e-mail address specified";
@@ -255,10 +253,8 @@ public class AccountController {
         final LocalDateTime lastOtpDate = member.get().getOtpDate();
         if (lastOtpDate != null) {
             final LocalDateTime now = DateTimeUtils.nowUtc();
-            final long elapsedSeconds = Duration.between(
-                    lastOtpDate.atZone(ZoneId.of(ZONE_ID_EUROPE_PARIS)).toInstant(),
-                    now.atZone(ZoneId.of(ZONE_ID_EUROPE_PARIS)).toInstant()
-            ).getSeconds();
+            // both in UTC, no daylight saving time change in between
+            final long elapsedSeconds = Duration.between(lastOtpDate, now).getSeconds();
             if (elapsedSeconds < OTP_RESEND_COOLDOWN_SECONDS) {
                 final long secondsLeft = OTP_RESEND_COOLDOWN_SECONDS - elapsedSeconds;
                 log.info("Resend refused for {}, cooldown active, {} s left", resendOtpRequest.getEmail(), secondsLeft);

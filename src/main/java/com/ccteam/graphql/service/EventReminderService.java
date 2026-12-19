@@ -81,7 +81,9 @@ public class EventReminderService {
             return;
         }
 
-        final LocalDateTime now = DateTimeUtils.nowUtc();
+        // the event dates are in the time of the club, not UTC, otherwise the reminders would fire one or two hours
+        // late, the "1 hour before" one after the event started
+        final LocalDateTime now = DateTimeUtils.nowParis();
 
         for (final ReminderOffset offset : ReminderOffset.values()) {
             final List<Event> events = eventRepository.findEventsStartingBetween(now, now.plus(offset.getDuration()));

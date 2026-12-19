@@ -74,7 +74,8 @@ public class AuthController {
         this.authenticationManager = authenticationManager;
         this.memberRepository = memberRepository;
         this.trustedDeviceService = trustedDeviceService;
-        this.clock = Clock.systemDefaultZone();
+        // the lockout end is a timestamp, stored in UTC like the others whatever the time zone of the server
+        this.clock = Clock.systemUTC();
     }
 
     /**
