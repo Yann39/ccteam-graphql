@@ -215,3 +215,11 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Gen
 
 You should have received a copy of the GNU General Public License along with this program. If not,
 see <http://www.gnu.org/licenses/>.
+
+## Exceptions
+
+The **CCTeam** name and logo are not covered by this license: they remain the property of their owner and may not be
+used without prior permission.
+
+Third-party assets included in this repository (such as logos, fonts and pictures) are not covered by this license
+either and remain the property of their respective owners.
