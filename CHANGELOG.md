@@ -1,6 +1,6 @@
 # 1.3.4
 
-in progress
+2026-12-19
 
 - Fixed the dates entered in the application (event, news, lap record, maintenance...) being displayed one or two
   hours later than entered, they are in the time of the club and are no longer converted from UTC. Only the
