@@ -9,6 +9,7 @@
 -- Usage, on an empty database:
 --   1. start the demo instance once (ct.demo.enabled=true) so that JPA creates the tables (ddl-auto=update)
 --   2. run this script: mariadb --default-character-set=utf8mb4 <database> < demo-data.sql
+--   3. run demo-avatars.sql the same way, it holds the avatars of the members
 --
 -- Past events are in 2026, upcoming ones in 2027 (generated on 2026-12-19). To refresh the demo later, drop the
 -- database and start again (or shift the dates).
@@ -93,7 +94,7 @@ INSERT INTO `member` (`id`, `first_name`, `last_name`, `email`, `password`, `pho
 (5, 'Claire', 'Dubois', 'claire.dubois@example.com', NULL, '+33639980005', 57, NULL, TRUE, NULL, NULL, 'ROLE_MEMBER', 'TREASURER', '2018-05-03 19:12:00', 0, NULL, '2018-05-01 19:12:00', NULL),
 (6, 'Thomas', 'Girard', 'thomas.girard@example.com', NULL, '+33639980006', 68, NULL, TRUE, NULL, NULL, 'ROLE_MEMBER', NULL, '2019-02-28 19:12:00', 0, NULL, '2019-02-26 19:12:00', NULL),
 (7, 'Laura', 'Meylan', 'laura.meylan@example.com', NULL, '+33639980007', 71, NULL, TRUE, NULL, NULL, 'ROLE_MEMBER', NULL, '2020-03-15 19:12:00', 0, NULL, '2020-03-13 19:12:00', NULL),
-(8, 'Maxime', 'Perret', 'maxime.perret@example.com', NULL, '+33639980008', 84, NULL, TRUE, NULL, NULL, 'ROLE_MEMBER', NULL, '2020-06-02 19:12:00', 0, NULL, '2020-05-31 19:12:00', NULL),
+(8, 'Nkanya', 'Lumbala', 'nkanya.lumbala@example.com', NULL, '+33639980008', 84, NULL, TRUE, NULL, NULL, 'ROLE_MEMBER', NULL, '2020-06-02 19:12:00', 0, NULL, '2020-05-31 19:12:00', NULL),
 (9, 'Antoine', 'Morel', 'antoine.morel@example.com', NULL, '+33639980009', 91, NULL, TRUE, NULL, NULL, 'ROLE_MEMBER', NULL, '2021-01-10 19:12:00', 0, NULL, '2021-01-08 19:12:00', NULL),
 (10, 'Camille', 'Rey', 'camille.rey@example.com', NULL, '+33639980010', 7, NULL, TRUE, NULL, NULL, 'ROLE_MEMBER', NULL, '2022-02-22 19:12:00', 0, NULL, '2022-02-20 19:12:00', NULL),
 (11, 'Lucas', 'Bonvin', 'lucas.bonvin@example.com', NULL, '+33639980011', 15, NULL, TRUE, NULL, NULL, 'ROLE_MEMBER', NULL, '2022-09-05 19:12:00', 0, NULL, '2022-09-03 19:12:00', NULL),

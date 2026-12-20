@@ -226,7 +226,8 @@ With `ct.demo.enabled`, the instance:
   the production)
 
 To create the demo database: create an empty database, start the demo instance once so that **JPA** creates the tables,
-then run _demo/demo-data.sql_ (`mariadb --default-character-set=utf8mb4 <database> < demo/demo-data.sql`).
+then run _demo/demo-data.sql_ (`mariadb --default-character-set=utf8mb4 <database> < demo/demo-data.sql`), and
+_demo/demo-avatars.sql_ the same way for the avatars of the members.
 
 # License
 
