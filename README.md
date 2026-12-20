@@ -201,6 +201,32 @@ Main GraphQL metrics:
 - **GUEST** : guest users that can view all content like members but in a read-only basis, cannot create bikes or
   register to events
 - **ADMIN** : administrator users, can manage members, events, tracks, etc.
+- **DEMO** : the public demo account, can view everything an administrator can, but every write is refused (GraphQL
+  error code `demo_read_only`), whatever the instance
+
+## Demo instance
+
+The public demo of the mobile application runs this same application a second time, on its own database filled with
+fictitious data. Set the following properties on that instance only:
+
+```properties
+ct.demo.enabled=                                    true
+ct.demo.email=                                      demo@example.com
+# a secret of its own, so a demo token is never accepted by the production instance
+ct.jwt.token.secret=                                another-secret
+```
+
+With `ct.demo.enabled`, the instance:
+
+- exposes `POST /rest/demoLogin`, which returns a token for the demo account (no passcode, OTP or device verification),
+  as long as that account has the `ROLE_DEMO` role
+- refuses every GraphQL mutation, whoever the caller is
+- refuses the other REST endpoints (registration, authentication, avatar upload...) and the account deletion page
+- never sends push notifications, even with a Firebase service account configured (the demo would share the topics of
+  the production)
+
+To create the demo database: create an empty database, start the demo instance once so that **JPA** creates the tables,
+then run _demo/demo-data.sql_ (`mariadb --default-character-set=utf8mb4 <database> < demo/demo-data.sql`).
 
 # License
 

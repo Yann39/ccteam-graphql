@@ -1,6 +1,13 @@
-# 1.3.4
+# 1.4.0
 
 in progress
+
+- Added a demo mode: a read-only `ROLE_DEMO` role, and a demo instance (`ct.demo.enabled`) with a login endpoint
+  without passcode, no writes and no push notifications, along with fictitious demo data
+
+# 1.3.4
+
+2026-12-19
 
 - Fixed the dates entered in the application (event, news, lap record, maintenance...) being displayed one or two
   hours later than entered, they are in the time of the club and are no longer converted from UTC. Only the

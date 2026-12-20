@@ -61,7 +61,8 @@ public class SecurityConfig {
      */
     @Bean
     public RoleHierarchyImpl roleHierarchy() {
-        return RoleHierarchyImpl.fromHierarchy("ROLE_ADMIN > ROLE_MEMBER > ROLE_GUEST > ROLE_USER");
+        // the demo role sits on top so the demo account can open every screen, its writes are refused separately
+        return RoleHierarchyImpl.fromHierarchy("ROLE_DEMO > ROLE_ADMIN > ROLE_MEMBER > ROLE_GUEST > ROLE_USER");
     }
 
     /**
