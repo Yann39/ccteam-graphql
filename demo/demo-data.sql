@@ -1,4 +1,4 @@
--- CCTeam demo data (fictitious): 15 members, 13 events, 8 news, 17 bikes, 57 lap records...
+-- CCTeam demo data (fictitious): 15 members, 35 events, 8 news, 17 bikes, 57 lap records...
 --
 -- Everything is fictitious except the circuits (real venues, indicative lap records). E-mail addresses use the
 -- reserved example.com domain and phone numbers the +33 6 39 98 range reserved for fiction.
@@ -10,9 +10,11 @@
 --   1. start the demo instance once (ct.demo.enabled=true) so that JPA creates the tables (ddl-auto=update)
 --   2. run this script: mariadb --default-character-set=utf8mb4 <database> < demo-data.sql
 --   3. run demo-avatars.sql the same way, it holds the avatars of the members
+--   4. run demo-shift.sql the same way, it keeps the dates current (needs the event scheduler, see the script)
 --
--- Past events are in 2026, upcoming ones in 2027 (generated on 2026-12-19). To refresh the demo later, drop the
--- database and start again (or shift the dates).
+-- The data are a snapshot of the club on 2026-12-19: the 2026 season is over (past events), the 2027 season is ahead
+-- (upcoming events, from February to October). demo-shift.sql moves this snapshot one year forward on each 19th of
+-- December, so write the dates of new data relative to 2026-12-19.
 
 SET NAMES utf8mb4;
 
@@ -85,9 +87,9 @@ INSERT INTO `track` (`id`, `circuit_id`, `variant_name`, `distance`, `lap_record
 (12, 11, NULL, 2050, 57800, 'Record moto', 'jura_sud'),
 (13, 12, NULL, 2055, 57500, 'Record moto', 'carole');
 
--- Members: 1 is the demo account, 14 is a guest and 15 is awaiting validation
+-- Members: 1 is the demo account (blue header, palette 0), 14 is a guest and 15 is awaiting validation
 INSERT INTO `member` (`id`, `first_name`, `last_name`, `email`, `password`, `phone`, `rider_number`, `header_palette`, `verified`, `otp`, `otp_date`, `role`, `board_role`, `registration_date`, `failed_login_attempts`, `locked_until`, `created_on`, `modified_on`) VALUES
-(1, 'Alex', 'Martin', 'demo@example.com', NULL, '+33639980001', 27, NULL, TRUE, NULL, NULL, 'ROLE_DEMO', NULL, '2021-02-14 19:12:00', 0, NULL, '2021-02-12 19:12:00', NULL),
+(1, 'Alex', 'Martin', 'demo@example.com', NULL, '+33639980001', 27, 0, TRUE, NULL, NULL, 'ROLE_DEMO', NULL, '2021-02-14 19:12:00', 0, NULL, '2021-02-12 19:12:00', NULL),
 (2, 'Julien', 'Rochat', 'julien.rochat@example.com', NULL, '+33639980002', 12, NULL, TRUE, NULL, NULL, 'ROLE_ADMIN', 'PRESIDENT', '2016-03-01 19:12:00', 0, NULL, '2016-02-28 19:12:00', NULL),
 (3, 'Sophie', 'Favre', 'sophie.favre@example.com', NULL, '+33639980003', 21, NULL, TRUE, NULL, NULL, 'ROLE_ADMIN', 'VICE_PRESIDENT', '2017-04-12 19:12:00', 0, NULL, '2017-04-10 19:12:00', NULL),
 (4, 'Nicolas', 'Berger', 'nicolas.berger@example.com', NULL, '+33639980004', 33, NULL, TRUE, NULL, NULL, 'ROLE_MEMBER', 'SECRETARY', '2018-01-20 19:12:00', 0, NULL, '2018-01-18 19:12:00', NULL),
@@ -125,78 +127,78 @@ INSERT INTO `bike` (`id`, `manufacturer`, `model_name`, `engine_size`, `year`, `
 
 -- Membership fees, 2027 not paid by everyone yet
 INSERT INTO `membership_fee` (`id`, `member_id`, `year`, `amount`, `paid`, `created_on`, `modified_on`) VALUES
-(1, 1, 2023, 150.0, TRUE, '2022-12-01 10:00:00', '2022-12-07 10:00:00'),
-(2, 1, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-07 10:00:00'),
-(3, 1, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-07 10:00:00'),
-(4, 1, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-07 10:00:00'),
-(5, 1, 2027, 160.0, FALSE, '2026-12-01 10:00:00', NULL),
-(6, 2, 2023, 150.0, TRUE, '2022-12-01 10:00:00', '2022-12-08 10:00:00'),
-(7, 2, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-08 10:00:00'),
-(8, 2, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-08 10:00:00'),
-(9, 2, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-08 10:00:00'),
-(10, 2, 2027, 160.0, TRUE, '2026-12-01 10:00:00', '2026-12-08 10:00:00'),
-(11, 3, 2023, 150.0, TRUE, '2022-12-01 10:00:00', '2022-12-09 10:00:00'),
-(12, 3, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-09 10:00:00'),
-(13, 3, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-09 10:00:00'),
-(14, 3, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-09 10:00:00'),
-(15, 3, 2027, 160.0, TRUE, '2026-12-01 10:00:00', '2026-12-09 10:00:00'),
-(16, 4, 2023, 150.0, TRUE, '2022-12-01 10:00:00', '2022-12-10 10:00:00'),
-(17, 4, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-10 10:00:00'),
-(18, 4, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-10 10:00:00'),
-(19, 4, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-10 10:00:00'),
-(20, 4, 2027, 160.0, TRUE, '2026-12-01 10:00:00', '2026-12-10 10:00:00'),
-(21, 5, 2023, 150.0, TRUE, '2022-12-01 10:00:00', '2022-12-11 10:00:00'),
-(22, 5, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-11 10:00:00'),
-(23, 5, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-11 10:00:00'),
-(24, 5, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-11 10:00:00'),
-(25, 5, 2027, 160.0, TRUE, '2026-12-01 10:00:00', '2026-12-11 10:00:00'),
-(26, 6, 2023, 150.0, TRUE, '2022-12-01 10:00:00', '2022-12-12 10:00:00'),
-(27, 6, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-12 10:00:00'),
-(28, 6, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-12 10:00:00'),
-(29, 6, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-12 10:00:00'),
-(30, 6, 2027, 160.0, FALSE, '2026-12-01 10:00:00', NULL),
-(31, 7, 2023, 150.0, TRUE, '2022-12-01 10:00:00', '2022-12-13 10:00:00'),
-(32, 7, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-13 10:00:00'),
-(33, 7, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-13 10:00:00'),
-(34, 7, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-13 10:00:00'),
-(35, 7, 2027, 160.0, FALSE, '2026-12-01 10:00:00', NULL),
-(36, 8, 2023, 150.0, TRUE, '2022-12-01 10:00:00', '2022-12-14 10:00:00'),
-(37, 8, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-14 10:00:00'),
-(38, 8, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-14 10:00:00'),
-(39, 8, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-14 10:00:00'),
-(40, 8, 2027, 160.0, TRUE, '2026-12-01 10:00:00', '2026-12-14 10:00:00'),
-(41, 9, 2023, 150.0, TRUE, '2022-12-01 10:00:00', '2022-12-15 10:00:00'),
-(42, 9, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-15 10:00:00'),
-(43, 9, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-15 10:00:00'),
-(44, 9, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-15 10:00:00'),
-(45, 9, 2027, 160.0, TRUE, '2026-12-01 10:00:00', '2026-12-15 10:00:00'),
-(46, 10, 2023, 150.0, TRUE, '2022-12-01 10:00:00', '2022-12-16 10:00:00'),
-(47, 10, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-16 10:00:00'),
-(48, 10, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-16 10:00:00'),
-(49, 10, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-16 10:00:00'),
-(50, 10, 2027, 160.0, FALSE, '2026-12-01 10:00:00', NULL),
-(51, 11, 2023, 150.0, TRUE, '2022-12-01 10:00:00', '2022-12-17 10:00:00'),
-(52, 11, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-17 10:00:00'),
-(53, 11, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-17 10:00:00'),
-(54, 11, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-17 10:00:00'),
-(55, 11, 2027, 160.0, FALSE, '2026-12-01 10:00:00', NULL),
-(56, 12, 2023, 150.0, TRUE, '2022-12-01 10:00:00', '2022-12-18 10:00:00'),
-(57, 12, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-18 10:00:00'),
-(58, 12, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-18 10:00:00'),
-(59, 12, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-18 10:00:00'),
-(60, 12, 2027, 160.0, FALSE, '2026-12-01 10:00:00', NULL),
-(61, 13, 2024, 150.0, TRUE, '2023-12-01 10:00:00', '2023-12-19 10:00:00'),
-(62, 13, 2025, 150.0, TRUE, '2024-12-01 10:00:00', '2024-12-19 10:00:00'),
-(63, 13, 2026, 150.0, TRUE, '2025-12-01 10:00:00', '2025-12-19 10:00:00'),
-(64, 13, 2027, 160.0, FALSE, '2026-12-01 10:00:00', NULL);
+(1, 1, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-07 10:00:00'),
+(2, 1, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-07 10:00:00'),
+(3, 1, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-07 10:00:00'),
+(4, 1, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-07 10:00:00'),
+(5, 1, 2027, 30.0, FALSE, '2026-12-01 10:00:00', NULL),
+(6, 2, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-08 10:00:00'),
+(7, 2, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-08 10:00:00'),
+(8, 2, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-08 10:00:00'),
+(9, 2, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-08 10:00:00'),
+(10, 2, 2027, 30.0, TRUE, '2026-12-01 10:00:00', '2026-12-08 10:00:00'),
+(11, 3, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-09 10:00:00'),
+(12, 3, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-09 10:00:00'),
+(13, 3, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-09 10:00:00'),
+(14, 3, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-09 10:00:00'),
+(15, 3, 2027, 30.0, TRUE, '2026-12-01 10:00:00', '2026-12-09 10:00:00'),
+(16, 4, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-10 10:00:00'),
+(17, 4, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-10 10:00:00'),
+(18, 4, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-10 10:00:00'),
+(19, 4, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-10 10:00:00'),
+(20, 4, 2027, 30.0, TRUE, '2026-12-01 10:00:00', '2026-12-10 10:00:00'),
+(21, 5, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-11 10:00:00'),
+(22, 5, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-11 10:00:00'),
+(23, 5, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-11 10:00:00'),
+(24, 5, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-11 10:00:00'),
+(25, 5, 2027, 30.0, TRUE, '2026-12-01 10:00:00', '2026-12-11 10:00:00'),
+(26, 6, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-12 10:00:00'),
+(27, 6, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-12 10:00:00'),
+(28, 6, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-12 10:00:00'),
+(29, 6, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-12 10:00:00'),
+(30, 6, 2027, 30.0, FALSE, '2026-12-01 10:00:00', NULL),
+(31, 7, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-13 10:00:00'),
+(32, 7, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-13 10:00:00'),
+(33, 7, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-13 10:00:00'),
+(34, 7, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-13 10:00:00'),
+(35, 7, 2027, 30.0, FALSE, '2026-12-01 10:00:00', NULL),
+(36, 8, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-14 10:00:00'),
+(37, 8, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-14 10:00:00'),
+(38, 8, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-14 10:00:00'),
+(39, 8, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-14 10:00:00'),
+(40, 8, 2027, 30.0, TRUE, '2026-12-01 10:00:00', '2026-12-14 10:00:00'),
+(41, 9, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-15 10:00:00'),
+(42, 9, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-15 10:00:00'),
+(43, 9, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-15 10:00:00'),
+(44, 9, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-15 10:00:00'),
+(45, 9, 2027, 30.0, TRUE, '2026-12-01 10:00:00', '2026-12-15 10:00:00'),
+(46, 10, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-16 10:00:00'),
+(47, 10, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-16 10:00:00'),
+(48, 10, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-16 10:00:00'),
+(49, 10, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-16 10:00:00'),
+(50, 10, 2027, 30.0, FALSE, '2026-12-01 10:00:00', NULL),
+(51, 11, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-17 10:00:00'),
+(52, 11, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-17 10:00:00'),
+(53, 11, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-17 10:00:00'),
+(54, 11, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-17 10:00:00'),
+(55, 11, 2027, 30.0, FALSE, '2026-12-01 10:00:00', NULL),
+(56, 12, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-18 10:00:00'),
+(57, 12, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-18 10:00:00'),
+(58, 12, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-18 10:00:00'),
+(59, 12, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-18 10:00:00'),
+(60, 12, 2027, 30.0, FALSE, '2026-12-01 10:00:00', NULL),
+(61, 13, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-19 10:00:00'),
+(62, 13, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-19 10:00:00'),
+(63, 13, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-19 10:00:00'),
+(64, 13, 2027, 30.0, FALSE, '2026-12-01 10:00:00', NULL);
 
 -- News (content in Markdown)
 INSERT INTO `news` (`id`, `title`, `catch_line`, `content`, `news_date`, `created_on`, `created_by`, `modified_on`, `modified_by`) VALUES
-(1, 'Assemblée générale 2026', 'Le compte rendu de l''assemblée générale est disponible.', 'Merci à tous pour votre présence à l''assemblée générale du 10 janvier !
+(1, 'Assemblée générale 2026', 'Le compte rendu de l''assemblée générale est disponible.', 'Merci à tous pour votre présence à l''assemblée générale de samedi !
 
 **Les points principaux :**
 
-- la cotisation reste à **CHF 150.00** pour 2026
+- la cotisation reste à **EUR 20.00** pour 2026
 - 7 sorties circuit sont prévues, dont un déplacement à Misano
 - le comité est reconduit dans son ensemble
 
@@ -219,7 +221,7 @@ Un grand merci à Julien pour la logistique (camion et remorque).', '2026-07-15 
 - montage offert sur présentation de la carte de membre
 
 Les conditions sont valables jusqu''à la fin de la saison 2027.', '2026-09-30 17:00:00', '2026-09-30 16:00:00', 5, NULL, NULL),
-(7, 'Cotisations 2027', 'La cotisation 2027 est à régler avant le 31 janvier.', 'La cotisation 2027 passe à **CHF 160.00** (augmentation des frais d''assurance).
+(7, 'Cotisations 2027', 'La cotisation 2027 est à régler avant le 31 janvier.', 'La cotisation 2027 passe à **EUR 30.00** (augmentation des frais d''assurance).
 
 Le paiement se fait par virement, les coordonnées bancaires ont été envoyées par e-mail. Vous pouvez suivre l''état de votre cotisation dans votre profil.', '2026-11-28 10:30:00', '2026-11-28 09:30:00', 5, NULL, NULL),
 (8, 'Calendrier 2027 disponible', 'Portimão, Barcelone, Le Mans... la saison 2027 s''annonce belle !', 'Le calendrier 2027 est publié, avec un stage hivernal à Portimão en février et une journée privatisée à Jura Sud pour les nouveaux membres.
@@ -270,7 +272,8 @@ INSERT INTO `liked_news` (`id`, `member_id`, `news_id`, `created_on`) VALUES
 (40, 9, 8, '2026-12-12 23:00:00'),
 (41, 10, 8, '2026-12-13 00:00:00');
 
--- Events: 2026 season (past) and 2027 season (upcoming)
+-- Events: 2026 season (past) and 2027 season (upcoming), then the 2021 to 2025 seasons (past, without the schedule
+-- of the sessions, entered before it existed)
 INSERT INTO `event` (`id`, `title`, `description`, `start_date`, `end_date`, `track_id`, `organizer_id`, `price`, `created_on`, `created_by`, `modified_on`, `modified_by`) VALUES
 (1, 'Ouverture de saison à Lédenon', 'Première sortie de la saison sur le tracé vallonné de Lédenon.
 
@@ -294,7 +297,29 @@ Vol + location de camion à organiser entre participants, les motos partent en c
 (10, 'Barcelone - Circuit de Catalunya', 'Deux jours sur le circuit de Barcelone-Catalunya. Places limitées, inscription conseillée rapidement.', '2027-04-16 08:30:00', '2027-04-17 17:30:00', 9, 1, 690.0, '2026-12-12 09:10:00', 3, NULL, NULL),
 (11, 'Le Mans Bugatti', 'Une journée sur le circuit Bugatti du Mans.', '2027-05-15 08:30:00', '2027-05-15 18:00:00', 7, 2, 340.0, '2026-12-12 09:11:00', 2, NULL, NULL),
 (12, 'Jura Sud - journée club', 'Journée privatisée par le club sur le circuit de Jura Sud, parfaite pour les nouveaux membres.', '2027-06-05 09:00:00', '2027-06-05 17:30:00', 12, 2, 220.0, '2026-12-12 09:12:00', 3, NULL, NULL),
-(13, 'Magny-Cours 2027', 'Retour sur le tracé Grand Prix de Magny-Cours.', '2027-07-03 08:00:00', '2027-07-04 17:30:00', 1, 4, 580.0, '2026-12-12 09:13:00', 2, NULL, NULL);
+(13, 'Magny-Cours 2027', 'Retour sur le tracé Grand Prix de Magny-Cours.', '2027-07-03 08:00:00', '2027-07-04 17:30:00', 1, 4, 580.0, '2026-12-12 09:13:00', 2, NULL, NULL),
+(14, 'Rentrée au Paul Ricard', 'Reprise après la pause estivale sur le tracé de 3.8 km du Paul Ricard, idéal pour retrouver ses repères.', '2027-08-28 08:30:00', '2027-08-28 18:00:00', 4, 4, 360.0, '2026-12-12 09:14:00', 3, NULL, NULL),
+(15, 'Week-end à Dijon-Prenois', 'Deux jours à Dijon-Prenois, avec une séance de coaching offerte aux nouveaux membres le samedi matin.', '2027-09-18 08:30:00', '2027-09-19 17:30:00', 2, 2, 520.0, '2026-12-12 09:15:00', 2, NULL, NULL),
+(16, 'Clôture de saison à Bresse', 'Dernière sortie de la saison, avec la remise des prix du challenge chrono du club en fin de journée.', '2027-10-16 08:30:00', '2027-10-16 17:30:00', 6, 1, 280.0, '2026-12-12 09:16:00', 3, NULL, NULL),
+(17, 'Journée à Bresse', 'Une journée sur le circuit de Bresse, parfaite pour les nouveaux membres du club.', '2021-05-22 08:30:00', '2021-05-22 18:00:00', 6, 1, 230.0, '2021-03-08 08:30:00', 2, NULL, NULL),
+(18, 'Week-end à Dijon-Prenois', 'Deux jours à Dijon-Prenois, idéal pour travailler les freinages en descente.', '2021-09-11 08:30:00', '2021-09-12 17:30:00', 2, 2, 460.0, '2021-06-28 08:30:00', 3, NULL, NULL),
+(19, 'Ouverture de saison à Alès', 'Première sortie de l''année au Pôle Mécanique d''Alès. Pensez à vérifier vos pneus et vos plaquettes après l''hiver !', '2022-03-26 08:30:00', '2022-03-26 18:00:00', 11, 3, 240.0, '2022-01-10 08:30:00', 2, NULL, NULL),
+(20, 'Le Mans Bugatti', 'Une journée sur le circuit Bugatti du Mans, quatre groupes de niveau.', '2022-06-18 08:30:00', '2022-06-18 18:00:00', 7, 2, 310.0, '2022-04-04 08:30:00', 3, NULL, NULL),
+(21, 'Week-end au Paul Ricard', 'Deux jours sur le tracé de 3.8 km du Paul Ricard, barbecue le samedi soir.', '2022-09-24 08:30:00', '2022-09-25 17:30:00', 4, 4, 520.0, '2022-07-11 08:30:00', 2, NULL, NULL),
+(22, 'Ouverture de saison à Lédenon', 'Ouverture de la saison sur le tracé vallonné de Lédenon. Briefing obligatoire à 8h15.', '2023-04-15 08:30:00', '2023-04-15 18:00:00', 3, 3, 260.0, '2023-01-30 08:30:00', 3, NULL, NULL),
+(23, 'Journée à Carole', 'Une journée sur le circuit Carole, au nord de Paris : un tracé court et technique.', '2023-06-10 08:30:00', '2023-06-10 18:00:00', 13, 1, 220.0, '2023-03-27 08:30:00', 2, NULL, NULL),
+(24, 'Week-end à Dijon-Prenois', 'Retour à Dijon-Prenois pour deux jours de roulage.', '2023-09-16 08:30:00', '2023-09-17 17:30:00', 2, 2, 470.0, '2023-07-03 08:30:00', 3, NULL, NULL),
+(25, 'Clôture de saison à Jura Sud', 'Dernière sortie de l''année à Jura Sud, suivie de la fondue de fin de saison.', '2023-10-14 08:30:00', '2023-10-14 18:00:00', 12, 2, 200.0, '2023-07-31 08:30:00', 2, NULL, NULL),
+(26, 'Ouverture de saison à Alès', 'Reprise de la saison au Pôle Mécanique d''Alès.', '2024-03-23 08:30:00', '2024-03-23 18:00:00', 11, 3, 250.0, '2024-01-08 08:30:00', 3, NULL, NULL),
+(27, 'Magny-Cours Grand Prix', 'Deux jours sur le tracé Grand Prix de Magny-Cours.', '2024-05-25 08:30:00', '2024-05-26 17:30:00', 1, 4, 540.0, '2024-03-11 08:30:00', 2, NULL, NULL),
+(28, 'Week-end à Barcelone', 'Deux jours sur le circuit de Barcelone-Catalunya, covoiturage organisé depuis Genève.', '2024-06-15 08:30:00', '2024-06-16 17:30:00', 9, 1, 650.0, '2024-04-01 08:30:00', 3, NULL, NULL),
+(29, 'Journée à Lédenon', 'Une journée d''automne à Lédenon, avant la pause hivernale.', '2024-10-05 08:30:00', '2024-10-05 18:00:00', 3, 3, 280.0, '2024-07-22 08:30:00', 2, NULL, NULL),
+(30, 'Ouverture de saison à Lédenon', 'Ouverture de la saison à Lédenon, accueil au paddock dès 7h30.', '2025-03-22 08:30:00', '2025-03-22 18:00:00', 3, 3, 285.0, '2025-01-06 08:30:00', 3, NULL, NULL),
+(31, 'Week-end à Bresse', 'Deux jours de roulage sur le circuit de Bresse, bungalows à réserver directement auprès du circuit.', '2025-04-26 08:30:00', '2025-04-27 17:30:00', 6, 1, 460.0, '2025-02-10 08:30:00', 2, NULL, NULL),
+(32, 'Magny-Cours Grand Prix', 'Le grand classique de la saison sur le tracé Grand Prix de Magny-Cours.', '2025-05-17 08:30:00', '2025-05-18 17:30:00', 1, 4, 550.0, '2025-03-03 08:30:00', 3, NULL, NULL),
+(33, 'Jura Sud - journée club', 'Journée privatisée par le club sur le circuit de Jura Sud.', '2025-06-07 08:30:00', '2025-06-07 18:00:00', 12, 2, 210.0, '2025-03-24 08:30:00', 2, NULL, NULL),
+(34, 'Journée à Carole', 'Une journée sur le circuit Carole.', '2025-09-13 08:30:00', '2025-09-13 18:00:00', 13, 1, 230.0, '2025-06-30 08:30:00', 3, NULL, NULL),
+(35, 'Clôture de saison au Paul Ricard', 'Dernière sortie de l''année sur le tracé de 3.8 km du Paul Ricard, suivie de l''apéro de fin de saison.', '2025-10-11 08:30:00', '2025-10-11 18:00:00', 4, 4, 340.0, '2025-07-28 08:30:00', 2, NULL, NULL);
 
 -- Event sessions
 INSERT INTO `event_session` (`id`, `event_id`, `position`, `duration_minutes`) VALUES
@@ -399,9 +424,31 @@ INSERT INTO `event_session` (`id`, `event_id`, `position`, `duration_minutes`) V
 (99, 13, 5, 25),
 (100, 13, 6, 25),
 (101, 13, 7, 25),
-(102, 13, 8, 25);
+(102, 13, 8, 25),
+(103, 14, 1, 20),
+(104, 14, 2, 20),
+(105, 14, 3, 20),
+(106, 14, 4, 20),
+(107, 14, 5, 20),
+(108, 14, 6, 20),
+(109, 15, 1, 20),
+(110, 15, 2, 20),
+(111, 15, 3, 20),
+(112, 15, 4, 20),
+(113, 15, 5, 20),
+(114, 15, 6, 20),
+(115, 15, 7, 20),
+(116, 15, 8, 20),
+(117, 15, 9, 20),
+(118, 15, 10, 20),
+(119, 16, 1, 20),
+(120, 16, 2, 20),
+(121, 16, 3, 20),
+(122, 16, 4, 20),
+(123, 16, 5, 20),
+(124, 16, 6, 20);
 
--- Event registrations
+-- Event registrations, with the bike each member had at the time
 INSERT INTO `event_member` (`id`, `member_id`, `event_id`, `bike_id`, `comment`, `created_on`) VALUES
 (1, 1, 1, 1, 'Je monte avec le camion, une place de libre pour une moto.', '2026-01-13 08:30:00'),
 (2, 2, 1, 4, NULL, '2026-01-15 09:30:00'),
@@ -489,7 +536,102 @@ INSERT INTO `event_member` (`id`, `member_id`, `event_id`, `bike_id`, `comment`,
 (84, 6, 13, 9, 'Inscrit sous réserve, je confirme en mai.', '2026-12-14 07:13:00'),
 (85, 8, 13, 11, NULL, '2026-12-15 03:13:00'),
 (86, 9, 13, 12, NULL, '2026-12-15 23:13:00'),
-(87, 10, 13, 13, NULL, '2026-12-16 19:13:00');
+(87, 10, 13, 13, NULL, '2026-12-16 19:13:00'),
+(88, 2, 14, 4, NULL, '2026-12-13 10:14:00'),
+(89, 5, 14, 8, NULL, '2026-12-14 18:14:00'),
+(90, 12, 14, 16, NULL, '2026-12-16 08:14:00'),
+(91, 1, 15, 1, NULL, '2026-12-12 16:15:00'),
+(92, 4, 15, 7, NULL, '2026-12-13 12:15:00'),
+(93, 7, 15, 10, NULL, '2026-12-14 08:15:00'),
+(94, 11, 15, 15, NULL, '2026-12-15 04:15:00'),
+(95, 13, 15, 17, 'Partant pour le coaching du samedi matin !', '2026-12-16 20:15:00'),
+(96, 3, 16, 6, NULL, '2026-12-14 09:16:00'),
+(97, 8, 16, 11, NULL, '2026-12-15 17:16:00'),
+(98, 10, 16, 13, NULL, '2026-12-17 07:16:00'),
+(99, 1, 17, 3, 'Première sortie avec le club, hâte de rouler avec vous !', '2021-03-11 09:30:00'),
+(100, 2, 17, 5, NULL, '2021-03-15 10:30:00'),
+(101, 3, 17, 6, NULL, '2021-03-19 11:30:00'),
+(102, 5, 17, 8, NULL, '2021-03-23 13:30:00'),
+(103, 9, 17, 12, NULL, '2021-03-27 08:30:00'),
+(104, 1, 18, 3, NULL, '2021-07-01 09:30:00'),
+(105, 2, 18, 5, NULL, '2021-07-05 10:30:00'),
+(106, 4, 18, 7, NULL, '2021-07-09 12:30:00'),
+(107, 6, 18, 9, NULL, '2021-07-13 14:30:00'),
+(108, 1, 19, 3, NULL, '2022-01-13 09:30:00'),
+(109, 3, 19, 6, NULL, '2022-01-17 11:30:00'),
+(110, 5, 19, 8, NULL, '2022-01-21 13:30:00'),
+(111, 10, 19, 13, NULL, '2022-01-25 09:30:00'),
+(112, 1, 20, 3, NULL, '2022-04-07 09:30:00'),
+(113, 2, 20, 5, NULL, '2022-04-11 10:30:00'),
+(114, 4, 20, 7, NULL, '2022-04-15 12:30:00'),
+(115, 6, 20, 9, NULL, '2022-04-19 14:30:00'),
+(116, 9, 20, 12, NULL, '2022-04-23 08:30:00'),
+(117, 1, 21, 3, NULL, '2022-07-14 09:30:00'),
+(118, 2, 21, 5, 'Je peux prendre une moto de plus dans la remorque.', '2022-07-18 10:30:00'),
+(119, 3, 21, 6, NULL, '2022-07-22 11:30:00'),
+(120, 5, 21, 8, NULL, '2022-07-26 13:30:00'),
+(121, 10, 21, 13, NULL, '2022-07-30 09:30:00'),
+(122, 1, 22, 3, 'Dernière sortie avec la Honda avant de la vendre.', '2023-02-02 09:30:00'),
+(123, 2, 22, 4, NULL, '2023-02-06 10:30:00'),
+(124, 4, 22, 7, NULL, '2023-02-10 12:30:00'),
+(125, 9, 22, 12, NULL, '2023-02-14 08:30:00'),
+(126, 11, 22, 15, NULL, '2023-02-18 10:30:00'),
+(127, 1, 23, 1, 'Première sortie avec la R6 !', '2023-03-30 09:30:00'),
+(128, 6, 23, 9, NULL, '2023-04-03 14:30:00'),
+(129, 7, 23, 10, NULL, '2023-04-07 15:30:00'),
+(130, 12, 23, 16, NULL, '2023-04-11 11:30:00'),
+(131, 1, 24, 1, NULL, '2023-07-06 09:30:00'),
+(132, 2, 24, 4, NULL, '2023-07-10 10:30:00'),
+(133, 3, 24, 6, NULL, '2023-07-14 11:30:00'),
+(134, 8, 24, 11, NULL, '2023-07-18 16:30:00'),
+(135, 10, 24, 13, NULL, '2023-07-22 09:30:00'),
+(136, 1, 25, 1, NULL, '2023-08-03 09:30:00'),
+(137, 4, 25, 7, NULL, '2023-08-07 12:30:00'),
+(138, 7, 25, 10, NULL, '2023-08-11 15:30:00'),
+(139, 11, 25, 15, NULL, '2023-08-15 10:30:00'),
+(140, 1, 26, 1, NULL, '2024-01-11 09:30:00'),
+(141, 3, 26, 6, NULL, '2024-01-15 11:30:00'),
+(142, 5, 26, 8, NULL, '2024-01-19 13:30:00'),
+(143, 12, 26, 16, NULL, '2024-01-23 11:30:00'),
+(144, 13, 26, 17, NULL, '2024-01-27 12:30:00'),
+(145, 1, 27, 1, NULL, '2024-03-14 09:30:00'),
+(146, 2, 27, 4, NULL, '2024-03-18 10:30:00'),
+(147, 6, 27, 9, NULL, '2024-03-22 14:30:00'),
+(148, 8, 27, 11, NULL, '2024-03-26 16:30:00'),
+(149, 9, 27, 12, NULL, '2024-03-30 08:30:00'),
+(150, 1, 28, 1, 'Départ vendredi 5h, il reste une place dans le van.', '2024-04-04 09:30:00'),
+(151, 2, 28, 4, NULL, '2024-04-08 10:30:00'),
+(152, 5, 28, 8, NULL, '2024-04-12 13:30:00'),
+(153, 10, 28, 13, NULL, '2024-04-16 09:30:00'),
+(154, 1, 29, 1, NULL, '2024-07-25 09:30:00'),
+(155, 3, 29, 6, NULL, '2024-07-29 11:30:00'),
+(156, 4, 29, 7, NULL, '2024-08-02 12:30:00'),
+(157, 7, 29, 10, NULL, '2024-08-06 15:30:00'),
+(158, 13, 29, 17, NULL, '2024-08-10 12:30:00'),
+(159, 1, 30, 1, NULL, '2025-01-09 09:30:00'),
+(160, 2, 30, 4, NULL, '2025-01-13 10:30:00'),
+(161, 8, 30, 11, NULL, '2025-01-17 16:30:00'),
+(162, 11, 30, 15, NULL, '2025-01-21 10:30:00'),
+(163, 1, 31, 1, NULL, '2025-02-13 09:30:00'),
+(164, 3, 31, 6, NULL, '2025-02-17 11:30:00'),
+(165, 5, 31, 8, NULL, '2025-02-21 13:30:00'),
+(166, 12, 31, 16, NULL, '2025-02-25 11:30:00'),
+(167, 1, 32, 1, NULL, '2025-03-06 09:30:00'),
+(168, 2, 32, 4, NULL, '2025-03-10 10:30:00'),
+(169, 4, 32, 7, NULL, '2025-03-14 12:30:00'),
+(170, 9, 32, 12, NULL, '2025-03-18 08:30:00'),
+(171, 7, 33, 10, NULL, '2025-03-27 15:30:00'),
+(172, 11, 33, 15, NULL, '2025-03-31 10:30:00'),
+(173, 12, 33, 16, NULL, '2025-04-04 11:30:00'),
+(174, 13, 33, 17, NULL, '2025-04-08 12:30:00'),
+(175, 6, 34, 9, NULL, '2025-07-03 14:30:00'),
+(176, 8, 34, 11, NULL, '2025-07-07 16:30:00'),
+(177, 10, 34, 13, NULL, '2025-07-11 09:30:00'),
+(178, 1, 35, 1, NULL, '2025-07-31 09:30:00'),
+(179, 2, 35, 4, NULL, '2025-08-04 10:30:00'),
+(180, 3, 35, 6, NULL, '2025-08-08 11:30:00'),
+(181, 9, 35, 12, NULL, '2025-08-12 08:30:00'),
+(182, 13, 35, 17, NULL, '2025-08-16 12:30:00');
 
 -- Sessions not ridden by the participants of the past events
 INSERT INTO `event_member_skipped_session` (`event_member_id`, `session_id`) VALUES

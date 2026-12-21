@@ -226,8 +226,14 @@ With `ct.demo.enabled`, the instance:
   the production)
 
 To create the demo database: create an empty database, start the demo instance once so that **JPA** creates the tables,
-then run _demo/demo-data.sql_ (`mariadb --default-character-set=utf8mb4 <database> < demo/demo-data.sql`), and
-_demo/demo-avatars.sql_ the same way for the avatars of the members.
+then run _demo/demo-data.sql_ (`mariadb --default-character-set=utf8mb4 <database> < demo/demo-data.sql`),
+_demo/demo-avatars.sql_ the same way for the avatars of the members, and _demo/demo-shift.sql_ the same way to keep the
+dates current.
+
+The demo data are a snapshot of the club on 2026-12-19, the 2026 season over and the 2027 season ahead. _demo-shift.sql_
+creates a MariaDB event that moves this snapshot one year forward on each 19th of December: the dates by 52 or 53 weeks
+(an event stays on the same weekday), the years of the membership fees, of the bikes and those written in the texts by
+one. It needs the event scheduler of MariaDB, off by default (`--event-scheduler=ON`).
 
 # License
 
