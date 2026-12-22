@@ -195,7 +195,9 @@ public class Member {
         ROLE_USER,
         ROLE_GUEST,
         ROLE_MEMBER,
-        ROLE_ADMIN;
+        ROLE_ADMIN,
+        // public demo account: can view everything an admin can, but any write is refused (see DemoReadOnlyInterceptor)
+        ROLE_DEMO;
 
         @Override
         public String getAuthority() {

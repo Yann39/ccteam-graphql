@@ -20,6 +20,7 @@
 
 package com.ccteam.graphql;
 
+import com.ccteam.graphql.config.demo.DemoProperties;
 import com.ccteam.graphql.config.security.JWTTokenProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -31,7 +32,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * @since 1.0.0
  */
 @SpringBootApplication
-@EnableConfigurationProperties(JWTTokenProperties.class)
+@EnableConfigurationProperties({JWTTokenProperties.class, DemoProperties.class})
 @EnableScheduling
 public class CCTeamGraphQLApplication {
 

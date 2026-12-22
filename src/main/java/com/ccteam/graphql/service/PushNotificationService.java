@@ -78,6 +78,9 @@ public class PushNotificationService {
     @Value("${ct.firebase.service-account-file:}")
     private String serviceAccountFile;
 
+    @Value("${ct.demo.enabled:false}")
+    private boolean demoInstance;
+
     /**
      * Whether the Firebase SDK was initialized successfully and notifications can be sent.
      */
@@ -86,6 +89,12 @@ public class PushNotificationService {
 
     @PostConstruct
     void initialize() {
+        // the demo shares the topics of the production (same Firebase project, same ids), so a demo reminder
+        // would reach real members
+        if (demoInstance) {
+            log.warn("Demo instance (ct.demo.enabled), push notifications are disabled");
+            return;
+        }
         if (serviceAccountFile == null || serviceAccountFile.isBlank()) {
             log.warn("No Firebase service account file configured (ct.firebase.service-account-file), push notifications are disabled");
             return;
