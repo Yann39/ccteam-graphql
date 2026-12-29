@@ -50,8 +50,7 @@ public class Club {
     private Long id;
 
     /**
-     * Description of the club (its history, its spirit...), plain text possibly on several lines, maximum 5000
-     * characters.
+     * Description of the club (its history, its spirit...), in Markdown, maximum 5000 characters.
      */
     @Column(length = 5000)
     private String description;

@@ -18,13 +18,23 @@
 
 SET NAMES utf8mb4;
 
--- The club (description, founding year and website shown on the club page, the board comes from the members)
+-- The club (description in Markdown, founding year and website shown on the club page, the board comes from the members)
 INSERT INTO `club` (`id`, `description`, `founded_year`, `website`, `created_on`, `modified_on`) VALUES
-(1, 'Le CCTeam est né en 2014 de l''envie d''une poignée de copains de rouler ensemble sur circuit, en toute sécurité et dans la bonne humeur.
+(1, '## Nos débuts
+
+Le CCTeam est né en **2014** de l''envie d''une poignée de copains de rouler ensemble sur circuit, en toute sécurité et dans la bonne humeur.
+
+## Le club aujourd''hui
 
 Au fil des saisons, le club a grandi : il rassemble aujourd''hui une quinzaine de pilotes de tous niveaux, du débutant qui découvre la piste au pilote confirmé qui chasse le chrono.
 
-Chaque année, le bureau prépare un calendrier de roulages sur les circuits de France et d''Espagne, de l''ouverture de saison au printemps jusqu''à la sortie de clôture en automne. Entraide au paddock, conseils entre pilotes et repas partagés le soir font partie de l''esprit du club.', 2014, 'https://www.example.com', '2026-01-10 20:00:00', NULL);
+Chaque année, le bureau prépare un calendrier de roulages sur les circuits de France et d''Espagne, de l''ouverture de saison au printemps jusqu''à la sortie de clôture en automne.
+
+## Notre esprit
+
+- de l''entraide au paddock
+- des conseils entre pilotes
+- des repas partagés le soir', 2014, 'https://www.example.com', '2026-01-10 20:00:00', NULL);
 
 -- Countries
 INSERT INTO `country` (`code`, `name_fr`, `name_en`) VALUES
