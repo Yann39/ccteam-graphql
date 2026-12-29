@@ -65,17 +65,18 @@ public class ClubController {
     }
 
     /**
-     * Update the description and the founding year of the club.
+     * Update the description, the founding year and the website of the club.
      *
      * @param description The description of the club, blank to remove it
      * @param foundedYear The year the club was founded, or {@code null} to remove it
+     * @param website     The address of the website of the club (http or https), blank to remove it
      * @return The updated club
      */
     @PreAuthorize("hasRole('ADMIN')")
     @MutationMapping
-    public Club updateClub(@Argument String description, @Argument Integer foundedYear) {
-        log.info("Received call to updateClub with parameters foundedYear = {}", foundedYear);
-        return clubService.updateClub(description, foundedYear);
+    public Club updateClub(@Argument String description, @Argument Integer foundedYear, @Argument String website) {
+        log.info("Received call to updateClub with parameters foundedYear = {}, website = {}", foundedYear, website);
+        return clubService.updateClub(description, foundedYear, website);
     }
 
     /**

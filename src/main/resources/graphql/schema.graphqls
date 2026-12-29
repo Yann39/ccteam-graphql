@@ -134,7 +134,7 @@ type Mutation {
     updateMembershipFee(feeId: Long!, year: Int!, amount: Float!, paid: Boolean!): MembershipFee
     deleteMembershipFee(feeId: Long!): MembershipFee
 
-    updateClub(description: String, foundedYear: Int): Club
+    updateClub(description: String, foundedYear: Int, website: String): Club
 }
 
 type NewsListProjection {
@@ -382,6 +382,8 @@ enum BoardRole {
 type Club {
     description: String
     foundedYear: Int
+    "Address of the website of the club, an http or https link."
+    website: String
     board: [Member!]!
     stats: ClubStats!
 }

@@ -63,6 +63,12 @@ public class Club {
     private Integer foundedYear;
 
     /**
+     * Address of the website of the club (optional), an http or https link of maximum 2048 characters.
+     */
+    @Column(length = 2048)
+    private String website;
+
+    /**
      * Timestamp when the club row was created.
      */
     @Column(nullable = false)

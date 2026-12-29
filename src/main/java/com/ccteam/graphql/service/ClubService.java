@@ -31,6 +31,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -55,6 +57,11 @@ public class ClubService {
      */
     private static final int MIN_FOUNDED_YEAR = 1900;
 
+    /**
+     * Maximum length of the website address, the size of its column.
+     */
+    private static final int MAX_WEBSITE_LENGTH = 2048;
+
     private final ClubRepository clubRepository;
     private final MemberRepository memberRepository;
 
@@ -73,14 +80,15 @@ public class ClubService {
     }
 
     /**
-     * Update the description and the founding year of the club, creating its row the first time.
+     * Update the description, the founding year and the website of the club, creating its row the first time.
      *
      * @param description The description of the club, blank to remove it
      * @param foundedYear The year the club was founded, or {@code null} to remove it
+     * @param website     The address of the website of the club (http or https), blank to remove it
      * @return The updated club
      */
     @Transactional
-    public Club updateClub(String description, Integer foundedYear) {
+    public Club updateClub(String description, Integer foundedYear, String website) {
         final String trimmed = description == null || description.isBlank() ? null : description.strip();
         if (trimmed != null && trimmed.length() > MAX_DESCRIPTION_LENGTH) {
             throw new CustomGraphQLException("club_description_too_long",
@@ -91,14 +99,40 @@ public class ClubService {
             throw new CustomGraphQLException("club_founded_year_invalid",
                     "The founding year must be between " + MIN_FOUNDED_YEAR + " and the current year");
         }
+        final String url = website == null || website.isBlank() ? null : website.strip();
+        if (url != null && !isWebsite(url)) {
+            throw new CustomGraphQLException("club_website_invalid",
+                    "The website must be an http or https address of at most " + MAX_WEBSITE_LENGTH + " characters");
+        }
 
         final Club club = clubRepository.findFirstByOrderByIdAsc().orElseGet(Club::new);
         club.setDescription(trimmed);
         club.setFoundedYear(foundedYear);
+        club.setWebsite(url);
         if (club.getId() != null) {
             club.setModifiedOn(DateTimeUtils.nowUtc());
         }
         return clubRepository.save(club);
+    }
+
+    /**
+     * Tell whether the given address can be the website of the club: an absolute http or https address, with a host,
+     * that fits its column.
+     *
+     * @param url The address, already stripped
+     * @return {@code true} if the address is valid
+     */
+    private static boolean isWebsite(String url) {
+        if (url.length() > MAX_WEBSITE_LENGTH) {
+            return false;
+        }
+        try {
+            final URI uri = new URI(url);
+            return ("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
+                    && uri.getHost() != null;
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 
     /**
