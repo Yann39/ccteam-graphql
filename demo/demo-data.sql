@@ -1,4 +1,4 @@
--- CCTeam demo data (fictitious): 15 members, 35 events, 8 news, 17 bikes, 57 lap records...
+-- CCTeam demo data (fictitious): the club page, 15 members, 35 events, 8 news, 17 bikes, 57 lap records...
 --
 -- Everything is fictitious except the circuits (real venues, indicative lap records). E-mail addresses use the
 -- reserved example.com domain and phone numbers the +33 6 39 98 range reserved for fiction.
@@ -17,6 +17,14 @@
 -- December, so write the dates of new data relative to 2026-12-19.
 
 SET NAMES utf8mb4;
+
+-- The club (description and founding year shown on the club page, the board comes from the members)
+INSERT INTO `club` (`id`, `description`, `founded_year`, `created_on`, `modified_on`) VALUES
+(1, 'Le CCTeam est né en 2014 de l''envie d''une poignée de copains de rouler ensemble sur circuit, en toute sécurité et dans la bonne humeur.
+
+Au fil des saisons, le club a grandi : il rassemble aujourd''hui une quinzaine de pilotes de tous niveaux, du débutant qui découvre la piste au pilote confirmé qui chasse le chrono.
+
+Chaque année, le bureau prépare un calendrier de roulages sur les circuits de France et d''Espagne, de l''ouverture de saison au printemps jusqu''à la sortie de clôture en automne. Entraide au paddock, conseils entre pilotes et repas partagés le soir font partie de l''esprit du club.', 2014, '2026-01-10 20:00:00', NULL);
 
 -- Countries
 INSERT INTO `country` (`code`, `name_fr`, `name_en`) VALUES
@@ -125,7 +133,7 @@ INSERT INTO `bike` (`id`, `manufacturer`, `model_name`, `engine_size`, `year`, `
 (16, 'BMW', 'M 1000 RR', 999, 2023, TRUE, NULL, NULL, 12),
 (17, 'Aprilia', 'RS 660', 659, 2022, TRUE, NULL, NULL, 13);
 
--- Membership fees, 2027 not paid by everyone yet
+-- Membership fees, 2027 not paid by everyone yet, then those of 2021 and 2022 (entered later)
 INSERT INTO `membership_fee` (`id`, `member_id`, `year`, `amount`, `paid`, `created_on`, `modified_on`) VALUES
 (1, 1, 2023, 20.0, TRUE, '2022-12-01 10:00:00', '2022-12-07 10:00:00'),
 (2, 1, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-07 10:00:00'),
@@ -190,7 +198,27 @@ INSERT INTO `membership_fee` (`id`, `member_id`, `year`, `amount`, `paid`, `crea
 (61, 13, 2024, 20.0, TRUE, '2023-12-01 10:00:00', '2023-12-19 10:00:00'),
 (62, 13, 2025, 20.0, TRUE, '2024-12-01 10:00:00', '2024-12-19 10:00:00'),
 (63, 13, 2026, 20.0, TRUE, '2025-12-01 10:00:00', '2025-12-19 10:00:00'),
-(64, 13, 2027, 30.0, FALSE, '2026-12-01 10:00:00', NULL);
+(64, 13, 2027, 30.0, FALSE, '2026-12-01 10:00:00', NULL),
+(65, 1, 2021, 20.0, TRUE, '2021-02-15 10:00:00', '2021-02-22 10:00:00'),
+(66, 2, 2021, 20.0, TRUE, '2020-12-01 10:00:00', '2020-12-04 10:00:00'),
+(67, 3, 2021, 20.0, TRUE, '2020-12-01 10:00:00', '2020-12-05 10:00:00'),
+(68, 4, 2021, 20.0, TRUE, '2020-12-01 10:00:00', '2020-12-06 10:00:00'),
+(69, 5, 2021, 20.0, TRUE, '2020-12-01 10:00:00', '2020-12-07 10:00:00'),
+(70, 6, 2021, 20.0, TRUE, '2020-12-01 10:00:00', '2020-12-08 10:00:00'),
+(71, 7, 2021, 20.0, TRUE, '2020-12-01 10:00:00', '2020-12-09 10:00:00'),
+(72, 8, 2021, 20.0, TRUE, '2020-12-01 10:00:00', '2020-12-10 10:00:00'),
+(73, 9, 2021, 20.0, TRUE, '2021-01-11 10:00:00', '2021-01-18 10:00:00'),
+(74, 1, 2022, 20.0, TRUE, '2021-12-01 10:00:00', '2021-12-03 10:00:00'),
+(75, 2, 2022, 20.0, TRUE, '2021-12-01 10:00:00', '2021-12-04 10:00:00'),
+(76, 3, 2022, 20.0, TRUE, '2021-12-01 10:00:00', '2021-12-05 10:00:00'),
+(77, 4, 2022, 20.0, TRUE, '2021-12-01 10:00:00', '2021-12-06 10:00:00'),
+(78, 5, 2022, 20.0, TRUE, '2021-12-01 10:00:00', '2021-12-07 10:00:00'),
+(79, 6, 2022, 20.0, TRUE, '2021-12-01 10:00:00', '2021-12-08 10:00:00'),
+(80, 7, 2022, 20.0, TRUE, '2021-12-01 10:00:00', '2021-12-09 10:00:00'),
+(81, 8, 2022, 20.0, TRUE, '2021-12-01 10:00:00', '2021-12-10 10:00:00'),
+(82, 9, 2022, 20.0, TRUE, '2021-12-01 10:00:00', '2021-12-11 10:00:00'),
+(83, 10, 2022, 20.0, TRUE, '2022-02-23 10:00:00', '2022-03-02 10:00:00'),
+(84, 11, 2022, 20.0, TRUE, '2022-09-06 10:00:00', '2022-09-13 10:00:00');
 
 -- News (content in Markdown)
 INSERT INTO `news` (`id`, `title`, `catch_line`, `content`, `news_date`, `created_on`, `created_by`, `modified_on`, `modified_by`) VALUES

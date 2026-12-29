@@ -246,6 +246,13 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     List<Member> findByBoardRoleAndIdNot(BoardRole boardRole, Long excludedId);
 
     /**
+     * Find the members of the board, the ones holding a board role.
+     *
+     * @return The list of members holding a board role, in no particular order
+     */
+    List<Member> findByBoardRoleIsNotNull();
+
+    /**
      * Count the club members, i.e. every member whose role differs from the given one.
      * Called with {@code ROLE_USER} to exclude the accounts still pending admin approval
      * (and the store-review test account) from the home-page members stat.

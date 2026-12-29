@@ -66,6 +66,8 @@ type Query {
     getTrackLapRecords(trackId: Long!): [LapRecord]
     getMyLapRecords: [LapRecord]
 
+    getClub: Club
+
     getMyTrustedDevices(deviceSecret: String): [TrustedDevice]
 
     getBikeMaintenance(bikeId: Long!): BikeMaintenance
@@ -131,6 +133,8 @@ type Mutation {
     addMembershipFee(memberId: Long!, year: Int!, amount: Float!, paid: Boolean!): MembershipFee
     updateMembershipFee(feeId: Long!, year: Int!, amount: Float!, paid: Boolean!): MembershipFee
     deleteMembershipFee(feeId: Long!): MembershipFee
+
+    updateClub(description: String, foundedYear: Int): Club
 }
 
 type NewsListProjection {
@@ -373,6 +377,34 @@ enum BoardRole {
     VICE_PRESIDENT
     SECRETARY
     TREASURER
+}
+
+type Club {
+    description: String
+    foundedYear: Int
+    board: [Member!]!
+    stats: ClubStats!
+}
+
+type ClubStats {
+    "Number of members per year, a member counting for a year when they have a membership fee for it, up to the current year."
+    membersPerYear: [YearCount!]!
+    "Number of events already over, per year of their start."
+    eventsPerYear: [YearCount!]!
+    "Number of participations to the events already over, per year of their start."
+    ridesPerYear: [YearCount!]!
+    "Number of events already over per circuit, the most visited first."
+    circuits: [CircuitCount!]!
+}
+
+type YearCount {
+    year: Int!
+    count: Int!
+}
+
+type CircuitCount {
+    name: String!
+    count: Int!
 }
 
 type News {
