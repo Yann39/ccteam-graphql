@@ -24,6 +24,7 @@ in progress
   returned
 - Fixed the limit of 50 sessions per event, which could be bypassed with huge numbers of sessions
 - Added unit tests
+- Upgraded Spring Boot to version 4.2.1
 
 # 1.3.4
 
