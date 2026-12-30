@@ -13,12 +13,15 @@ in progress
 - One-time passwords are blocked after 5 wrong attempts (HTTP status 429), a new one is then required. All of them,
   including the ones to delete an account, expire after 10 minutes and can only be requested once per minute
 - Fixed a security issue which allowed any member to create, change or delete the bikes and the lap records of the other
-  members. It is now restricted to their owner and the administrators, and a lap record can only use a bike of its member
+  members. It is now restricted to their owner and the administrators, and a lap record can only use a bike of its
+  member
 - Fixed a security issue which allowed any member to register or unregister another member to or from an event. Only the
   administrators can still do it
 - Removed the `uploadAvatar` REST endpoint, which was not used anymore and allowed to change the avatar of any member
   without being authenticated
 - Fixed the avatars being downloaded again at each check of the cache, even when they had not changed
+- Fixed the missing GraphQL error when a JWT token has a wrong signature or algorithm, `wrong_token_format` is now
+  returned
 - Added unit tests
 
 # 1.3.4

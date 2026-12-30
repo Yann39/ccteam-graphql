@@ -20,7 +20,7 @@
 
 package com.ccteam.graphql.config.security;
 
-import com.auth0.jwt.exceptions.JWTDecodeException;
+import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.exceptions.TokenExpiredException;
 import jakarta.annotation.Nonnull;
 import jakarta.servlet.FilterChain;
@@ -105,8 +105,9 @@ public class JWTAuthorizationFilter extends BasicAuthenticationFilter {
                 log.info("Bad credentials in token : {}", e.getMessage());
                 req.setAttribute("bad_credentials", e.getMessage());
                 res.setStatus(HttpServletResponse.SC_FORBIDDEN);
-            } catch (JWTDecodeException e) {
-                log.info("Problem when decoding token : {}", e.getMessage());
+            } catch (JWTVerificationException e) {
+                // malformed token, wrong signature, wrong algorithm...
+                log.info("Invalid token : {}", e.getMessage());
                 req.setAttribute("wrong_token_format", e.getMessage());
                 res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             }

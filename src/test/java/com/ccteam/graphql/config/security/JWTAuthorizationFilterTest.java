@@ -20,7 +20,10 @@
 
 package com.ccteam.graphql.config.security;
 
+import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.exceptions.AlgorithmMismatchException;
 import com.auth0.jwt.exceptions.JWTDecodeException;
+import com.auth0.jwt.exceptions.SignatureVerificationException;
 import com.auth0.jwt.exceptions.TokenExpiredException;
 import com.ccteam.graphql.entities.Member;
 import org.junit.jupiter.api.AfterEach;
@@ -109,6 +112,27 @@ class JWTAuthorizationFilterTest {
     void should_flag_a_malformed_token() throws Exception {
         request.addHeader("Authorization", HEADER);
         when(jwtTokenUtils.decodeToken(HEADER)).thenThrow(new JWTDecodeException("malformed"));
+
+        filter.doFilterInternal(request, response, chain);
+
+        assertRefused("wrong_token_format", 400);
+    }
+
+    @Test
+    void should_flag_a_token_with_a_wrong_signature() throws Exception {
+        request.addHeader("Authorization", HEADER);
+        when(jwtTokenUtils.decodeToken(HEADER))
+                .thenThrow(new SignatureVerificationException(Algorithm.HMAC512("secret")));
+
+        filter.doFilterInternal(request, response, chain);
+
+        assertRefused("wrong_token_format", 400);
+    }
+
+    @Test
+    void should_flag_a_token_signed_with_another_algorithm() throws Exception {
+        request.addHeader("Authorization", HEADER);
+        when(jwtTokenUtils.decodeToken(HEADER)).thenThrow(new AlgorithmMismatchException("mismatch"));
 
         filter.doFilterInternal(request, response, chain);
 
