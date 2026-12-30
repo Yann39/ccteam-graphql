@@ -34,7 +34,7 @@ import java.time.LocalDateTime;
  * Issues and checks the one-time passwords sent by e-mail to the members.
  * <p>
  * A member has a single current OTP, whatever it was requested for (registration, new device, account deletion). As it
- * only has 4 digits, every check has to go through {@link #check(Member, String)}, which limits the number of attempts,
+ * only has 6 digits, every check has to go through {@link #check(Member, String)}, which limits the number of attempts,
  * and every new OTP has to respect {@link #secondsBeforeNextOtp(Member)}, as it gives new attempts.
  *
  * @author yann39
@@ -81,13 +81,13 @@ public class OtpService {
     }
 
     /**
-     * Generate a new 4-digits OTP for the specified member, replacing any previous one, and save the member.
+     * Generate a new 6-digits OTP for the specified member, replacing any previous one, and save the member.
      *
      * @param member The member, which may not exist in the database yet
      */
     public void issue(Member member) {
         final boolean existing = member.getId() != null;
-        member.setOtp(String.format("%04d", SECURE_RANDOM.nextInt(10000)));
+        member.setOtp(String.format("%06d", SECURE_RANDOM.nextInt(1_000_000)));
         member.setOtpDate(DateTimeUtils.nowUtc());
         memberRepository.save(member);
         if (existing) {

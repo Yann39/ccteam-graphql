@@ -9,7 +9,8 @@ in progress
 - Fixed a security issue in the `completeRegistration` endpoint, which allowed to replace the password of any member
   without being authenticated. It now only sets the first password of an account whose e-mail address is confirmed,
   and requires the one-time password sent by e-mail (`otp`)
-- One-time passwords are now blocked after 5 wrong attempts (HTTP status 429), a new one is then required. All of them,
+- One-time passwords now have 6 digits instead of 4
+- One-time passwords are blocked after 5 wrong attempts (HTTP status 429), a new one is then required. All of them,
   including the ones to delete an account, expire after 10 minutes and can only be requested once per minute
 - Added unit tests
 

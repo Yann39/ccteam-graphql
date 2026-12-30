@@ -93,11 +93,11 @@ class AccountControllerTest {
         assertStatus(HttpStatus.BAD_REQUEST, controller.checkAccount(new CheckAccountRequest(email)));
         assertStatus(HttpStatus.BAD_REQUEST, controller.preRegister(new PreRegisterRequest("Jane", "Doe", email)));
         assertStatus(HttpStatus.BAD_REQUEST, controller.resendOtp(new ResendOtpRequest(email)));
-        assertStatus(HttpStatus.BAD_REQUEST, controller.confirmEmail(new ConfirmEmailRequest(email, "0042")));
+        assertStatus(HttpStatus.BAD_REQUEST, controller.confirmEmail(new ConfirmEmailRequest(email, "000042")));
         assertStatus(HttpStatus.BAD_REQUEST,
-                controller.verifyDevice(new VerifyDeviceRequest(email, "0042", "secret", null)));
+                controller.verifyDevice(new VerifyDeviceRequest(email, "000042", "secret", null)));
         assertStatus(HttpStatus.BAD_REQUEST,
-                controller.completeRegistration(new CompleteRegistrationRequest(email, "123456", "0042")));
+                controller.completeRegistration(new CompleteRegistrationRequest(email, "123456", "000042")));
         assertStatus(HttpStatus.BAD_REQUEST, controller.forgotPassword(new ForgotPasswordRequest(email)));
         verifyNoInteractions(memberRepository);
     }
@@ -106,11 +106,11 @@ class AccountControllerTest {
     void should_refuse_an_unknown_email() {
         assertStatus(HttpStatus.NOT_FOUND, controller.checkAccount(new CheckAccountRequest(UNKNOWN)));
         assertStatus(HttpStatus.NOT_FOUND, controller.resendOtp(new ResendOtpRequest(UNKNOWN)));
-        assertStatus(HttpStatus.NOT_FOUND, controller.confirmEmail(new ConfirmEmailRequest(UNKNOWN, "0042")));
+        assertStatus(HttpStatus.NOT_FOUND, controller.confirmEmail(new ConfirmEmailRequest(UNKNOWN, "000042")));
         assertStatus(HttpStatus.NOT_FOUND,
-                controller.verifyDevice(new VerifyDeviceRequest(UNKNOWN, "0042", "secret", null)));
+                controller.verifyDevice(new VerifyDeviceRequest(UNKNOWN, "000042", "secret", null)));
         assertStatus(HttpStatus.NOT_FOUND,
-                controller.completeRegistration(new CompleteRegistrationRequest(UNKNOWN, "123456", "0042")));
+                controller.completeRegistration(new CompleteRegistrationRequest(UNKNOWN, "123456", "000042")));
         assertStatus(HttpStatus.NOT_FOUND, controller.forgotPassword(new ForgotPasswordRequest(UNKNOWN)));
         verify(memberRepository, never()).save(any());
     }
@@ -120,7 +120,7 @@ class AccountControllerTest {
     @ParameterizedTest
     @CsvSource({"9, FOUND", "11, EXPECTATION_FAILED"})
     void check_account_with_a_pending_otp(long otpAgeMinutes, HttpStatus expected) {
-        otp("0042", otpAgeMinutes);
+        otp("000042", otpAgeMinutes);
 
         assertStatus(expected, controller.checkAccount(new CheckAccountRequest(EMAIL)));
     }
@@ -146,7 +146,7 @@ class AccountControllerTest {
         assertThat(created.getEmail()).isEqualTo(UNKNOWN);
         assertThat(created.getRole()).isEqualTo(Member.Role.ROLE_USER);
         assertThat(created.isVerified()).isFalse();
-        assertThat(created.getOtp()).matches("\\d{4}");
+        assertThat(created.getOtp()).matches("\\d{6}");
         assertThat(created.getOtpDate()).isNotNull();
         verify(mailService).sendRegistrationEmail(created);
     }
@@ -177,20 +177,20 @@ class AccountControllerTest {
 
         assertStatus(HttpStatus.OK, controller.resendOtp(new ResendOtpRequest(EMAIL)));
 
-        assertThat(jane.getOtp()).matches("\\d{4}");
+        assertThat(jane.getOtp()).matches("\\d{6}");
         assertThat(jane.getOtpDate()).isAfter(DateTimeUtils.nowUtc().minusMinutes(1));
         verify(mailService).sendRegistrationEmail(jane);
     }
 
     @Test
     void should_refuse_to_resend_an_otp_during_the_cooldown() {
-        otp("0042", 0);
+        otp("000042", 0);
 
         final ResponseEntity<Object> response = controller.resendOtp(new ResendOtpRequest(EMAIL));
 
         assertStatus(HttpStatus.TOO_MANY_REQUESTS, response);
         assertThat((Long) ((Map<?, ?>) response.getBody()).get("secondsLeft")).isBetween(1L, 60L);
-        assertThat(jane.getOtp()).isEqualTo("0042");
+        assertThat(jane.getOtp()).isEqualTo("000042");
         verifyNoInteractions(mailService);
     }
 
@@ -198,12 +198,12 @@ class AccountControllerTest {
 
     @Test
     void should_confirm_the_email_and_keep_the_otp_to_complete_the_registration() {
-        otp("0042", 9);
+        otp("000042", 9);
 
-        assertStatus(HttpStatus.ACCEPTED, controller.confirmEmail(new ConfirmEmailRequest(EMAIL, "0042")));
+        assertStatus(HttpStatus.ACCEPTED, controller.confirmEmail(new ConfirmEmailRequest(EMAIL, "000042")));
 
         assertThat(jane.isVerified()).isTrue();
-        assertThat(jane.getOtp()).isEqualTo("0042");
+        assertThat(jane.getOtp()).isEqualTo("000042");
         verify(memberRepository).save(jane);
     }
 
@@ -211,11 +211,11 @@ class AccountControllerTest {
     void should_refuse_to_confirm_the_email_with_a_bad_otp() {
         assertStatus(HttpStatus.BAD_REQUEST, controller.confirmEmail(new ConfirmEmailRequest(EMAIL, "")));
         // no OTP requested
-        assertStatus(HttpStatus.NOT_ACCEPTABLE, controller.confirmEmail(new ConfirmEmailRequest(EMAIL, "0042")));
-        otp("0042", 11);
-        assertStatus(HttpStatus.NOT_ACCEPTABLE, controller.confirmEmail(new ConfirmEmailRequest(EMAIL, "0042")));
-        otp("0042", 1);
-        assertStatus(HttpStatus.UNAUTHORIZED, controller.confirmEmail(new ConfirmEmailRequest(EMAIL, "0043")));
+        assertStatus(HttpStatus.NOT_ACCEPTABLE, controller.confirmEmail(new ConfirmEmailRequest(EMAIL, "000042")));
+        otp("000042", 11);
+        assertStatus(HttpStatus.NOT_ACCEPTABLE, controller.confirmEmail(new ConfirmEmailRequest(EMAIL, "000042")));
+        otp("000042", 1);
+        assertStatus(HttpStatus.UNAUTHORIZED, controller.confirmEmail(new ConfirmEmailRequest(EMAIL, "000043")));
 
         assertThat(jane.isVerified()).isFalse();
         verify(memberRepository, never()).save(any());
@@ -225,9 +225,9 @@ class AccountControllerTest {
 
     @Test
     void should_trust_the_device_and_consume_the_otp() {
-        otp("0042", 9);
+        otp("000042", 9);
 
-        assertStatus(HttpStatus.OK, controller.verifyDevice(new VerifyDeviceRequest(EMAIL, "0042", "secret", "Phone")));
+        assertStatus(HttpStatus.OK, controller.verifyDevice(new VerifyDeviceRequest(EMAIL, "000042", "secret", "Phone")));
 
         assertThat(jane.getOtp()).isNull();
         verify(memberRepository).save(jane);
@@ -236,14 +236,14 @@ class AccountControllerTest {
 
     @Test
     void should_refuse_to_trust_a_device_with_a_bad_otp() {
-        otp("0042", 1);
+        otp("000042", 1);
         assertStatus(HttpStatus.UNAUTHORIZED,
-                controller.verifyDevice(new VerifyDeviceRequest(EMAIL, "0043", "secret", null)));
+                controller.verifyDevice(new VerifyDeviceRequest(EMAIL, "000043", "secret", null)));
         assertStatus(HttpStatus.BAD_REQUEST,
-                controller.verifyDevice(new VerifyDeviceRequest(EMAIL, "0042", "", null)));
-        otp("0042", 11);
+                controller.verifyDevice(new VerifyDeviceRequest(EMAIL, "000042", "", null)));
+        otp("000042", 11);
         assertStatus(HttpStatus.NOT_ACCEPTABLE,
-                controller.verifyDevice(new VerifyDeviceRequest(EMAIL, "0042", "secret", null)));
+                controller.verifyDevice(new VerifyDeviceRequest(EMAIL, "000042", "secret", null)));
 
         verifyNoInteractions(trustedDeviceService);
     }
@@ -253,11 +253,11 @@ class AccountControllerTest {
     @Test
     void should_complete_the_registration_with_a_hashed_password_and_consume_the_otp() {
         jane.setVerified(true);
-        otp("0042", 9);
+        otp("000042", 9);
         when(passwordEncoder.encode("123456")).thenReturn("hash");
 
         assertStatus(HttpStatus.OK,
-                controller.completeRegistration(new CompleteRegistrationRequest(EMAIL, "123456", "0042")));
+                controller.completeRegistration(new CompleteRegistrationRequest(EMAIL, "123456", "000042")));
 
         assertThat(jane.getPassword()).isEqualTo("hash");
         assertThat(jane.getRole()).isEqualTo(Member.Role.ROLE_USER);
@@ -274,7 +274,7 @@ class AccountControllerTest {
         jane.setRole(Member.Role.ROLE_ADMIN);
 
         assertStatus(HttpStatus.CONFLICT,
-                controller.completeRegistration(new CompleteRegistrationRequest(EMAIL, "000000", "0042")));
+                controller.completeRegistration(new CompleteRegistrationRequest(EMAIL, "000000", "000042")));
 
         assertThat(jane.getPassword()).isEqualTo("hash");
         assertThat(jane.getRole()).isEqualTo(Member.Role.ROLE_ADMIN);
@@ -283,10 +283,10 @@ class AccountControllerTest {
 
     @Test
     void should_refuse_to_complete_the_registration_before_the_email_is_confirmed() {
-        otp("0042", 1);
+        otp("000042", 1);
 
         assertStatus(HttpStatus.FORBIDDEN,
-                controller.completeRegistration(new CompleteRegistrationRequest(EMAIL, "000000", "0042")));
+                controller.completeRegistration(new CompleteRegistrationRequest(EMAIL, "000000", "000042")));
 
         assertThat(jane.getPassword()).isNull();
         verify(memberRepository, never()).save(any());
@@ -296,7 +296,7 @@ class AccountControllerTest {
     @NullAndEmptySource
     void should_refuse_to_complete_the_registration_without_password(String password) {
         assertStatus(HttpStatus.BAD_REQUEST,
-                controller.completeRegistration(new CompleteRegistrationRequest(EMAIL, password, "0042")));
+                controller.completeRegistration(new CompleteRegistrationRequest(EMAIL, password, "000042")));
 
         verifyNoInteractions(memberRepository);
     }
@@ -305,11 +305,11 @@ class AccountControllerTest {
     void should_refuse_to_complete_the_registration_with_a_bad_otp() {
         jane.setVerified(true);
         // no OTP requested
-        assertStatus(HttpStatus.NOT_ACCEPTABLE, completeRegistration("0042"));
-        otp("0042", 11);
-        assertStatus(HttpStatus.NOT_ACCEPTABLE, completeRegistration("0042"));
-        otp("0042", 1);
-        assertStatus(HttpStatus.UNAUTHORIZED, completeRegistration("0043"));
+        assertStatus(HttpStatus.NOT_ACCEPTABLE, completeRegistration("000042"));
+        otp("000042", 11);
+        assertStatus(HttpStatus.NOT_ACCEPTABLE, completeRegistration("000042"));
+        otp("000042", 1);
+        assertStatus(HttpStatus.UNAUTHORIZED, completeRegistration("000043"));
         assertStatus(HttpStatus.BAD_REQUEST, completeRegistration(""));
         assertStatus(HttpStatus.BAD_REQUEST, completeRegistration(null));
 
@@ -319,14 +319,14 @@ class AccountControllerTest {
 
     @Test
     void should_refuse_even_the_right_otp_after_too_many_attempts() {
-        otp("0042", 1);
+        otp("000042", 1);
         when(memberRepository.countOtpAttempt(1L, OtpService.OTP_MAX_ATTEMPTS)).thenReturn(0);
 
-        assertStatus(HttpStatus.TOO_MANY_REQUESTS, controller.confirmEmail(new ConfirmEmailRequest(EMAIL, "0042")));
+        assertStatus(HttpStatus.TOO_MANY_REQUESTS, controller.confirmEmail(new ConfirmEmailRequest(EMAIL, "000042")));
         assertStatus(HttpStatus.TOO_MANY_REQUESTS,
-                controller.verifyDevice(new VerifyDeviceRequest(EMAIL, "0042", "secret", null)));
+                controller.verifyDevice(new VerifyDeviceRequest(EMAIL, "000042", "secret", null)));
         jane.setVerified(true);
-        assertStatus(HttpStatus.TOO_MANY_REQUESTS, completeRegistration("0042"));
+        assertStatus(HttpStatus.TOO_MANY_REQUESTS, completeRegistration("000042"));
 
         assertThat(jane.getPassword()).isNull();
         verify(memberRepository, never()).save(any());
@@ -335,11 +335,11 @@ class AccountControllerTest {
 
     @Test
     void should_not_generate_an_otp_for_a_forgotten_password_during_the_cooldown() {
-        otp("0042", 0);
+        otp("000042", 0);
 
         assertStatus(HttpStatus.TOO_MANY_REQUESTS, controller.forgotPassword(new ForgotPasswordRequest(EMAIL)));
 
-        assertThat(jane.getOtp()).isEqualTo("0042");
+        assertThat(jane.getOtp()).isEqualTo("000042");
         verifyNoInteractions(mailService);
     }
 
@@ -347,7 +347,7 @@ class AccountControllerTest {
     void should_generate_an_otp_for_a_forgotten_password() throws Exception {
         assertStatus(HttpStatus.OK, controller.forgotPassword(new ForgotPasswordRequest(EMAIL)));
 
-        assertThat(jane.getOtp()).matches("\\d{4}");
+        assertThat(jane.getOtp()).matches("\\d{6}");
         verify(memberRepository).save(jane);
         verify(mailService).sendForgotPasswordEmail(EMAIL);
     }

@@ -64,7 +64,7 @@ class WebControllerTest {
     @BeforeEach
     void setUp() {
         controller = new WebController(memberRepository, mailService, new OtpService(memberRepository));
-        jane.setOtp("0042");
+        jane.setOtp("000042");
         jane.setOtpDate(DateTimeUtils.nowUtc().minusMinutes(2));
         lenient().when(memberRepository.countOtpAttempt(1L, OtpService.OTP_MAX_ATTEMPTS)).thenReturn(1);
         lenient().when(memberRepository.findByEmailCustom(EMAIL)).thenReturn(Optional.of(jane));
@@ -72,11 +72,11 @@ class WebControllerTest {
 
     @ParameterizedTest
     @CsvSource(nullValues = "-", value = {
-            "-, 0042, missing_email",
-            "unknown@example.com, 0042, member_not_found",
-            "jane@example.com, 0043, invalid_otp",
+            "-, 000042, missing_email",
+            "unknown@example.com, 000042, member_not_found",
+            "jane@example.com, 000043, invalid_otp",
             "jane@example.com, -, invalid_otp",
-            "jane@example.com, 0042, success"
+            "jane@example.com, 000042, success"
     })
     void should_show_the_result_of_a_deletion_request(String email, String otp, String expected) {
         final ExtendedModelMap model = new ExtendedModelMap();
@@ -90,11 +90,11 @@ class WebControllerTest {
     @Test
     void should_refuse_a_deletion_request_with_an_expired_or_blocked_otp() {
         jane.setOtpDate(DateTimeUtils.nowUtc().minusMinutes(11));
-        assertThat(submit("0042")).isEqualTo("expired_otp");
+        assertThat(submit("000042")).isEqualTo("expired_otp");
 
         jane.setOtpDate(DateTimeUtils.nowUtc());
         when(memberRepository.countOtpAttempt(1L, OtpService.OTP_MAX_ATTEMPTS)).thenReturn(0);
-        assertThat(submit("0042")).isEqualTo("expired_otp");
+        assertThat(submit("000042")).isEqualTo("expired_otp");
 
         // no OTP requested and none given
         jane.setOtp(null);
@@ -107,7 +107,7 @@ class WebControllerTest {
 
         assertThat(requestOtp(EMAIL)).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
 
-        assertThat(jane.getOtp()).isEqualTo("0042");
+        assertThat(jane.getOtp()).isEqualTo("000042");
         verifyNoInteractions(mailService);
     }
 
@@ -117,7 +117,7 @@ class WebControllerTest {
 
         assertThat(requestOtp(EMAIL)).isEqualTo(HttpStatus.OK);
 
-        assertThat(jane.getOtp()).matches("\\d{4}");
+        assertThat(jane.getOtp()).matches("\\d{6}");
         verify(memberRepository).save(jane);
         verify(mailService).sendDeleteAccountRequestOtpEmail(jane);
     }

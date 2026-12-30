@@ -54,7 +54,7 @@ class OtpServiceTest {
     void should_issue_an_otp_with_new_attempts() {
         otpService.issue(jane);
 
-        assertThat(jane.getOtp()).matches("\\d{4}");
+        assertThat(jane.getOtp()).matches("\\d{6}");
         assertThat(jane.getOtpDate()).isNotNull();
         final InOrder order = inOrder(memberRepository);
         order.verify(memberRepository).save(jane);
@@ -76,10 +76,10 @@ class OtpServiceTest {
         otp(9);
         when(memberRepository.countOtpAttempt(1L, 5)).thenReturn(1);
 
-        assertThat(otpService.check(jane, "0042")).isEqualTo(OtpStatus.VALID);
-        assertThat(otpService.check(jane, "0042")).isEqualTo(OtpStatus.VALID);
+        assertThat(otpService.check(jane, "000042")).isEqualTo(OtpStatus.VALID);
+        assertThat(otpService.check(jane, "000042")).isEqualTo(OtpStatus.VALID);
         otpService.consume(jane);
-        assertThat(otpService.check(jane, "0042")).isEqualTo(OtpStatus.EXPIRED);
+        assertThat(otpService.check(jane, "000042")).isEqualTo(OtpStatus.EXPIRED);
     }
 
     @Test
@@ -87,7 +87,7 @@ class OtpServiceTest {
         otp(1);
         when(memberRepository.countOtpAttempt(1L, 5)).thenReturn(1);
 
-        assertThat(otpService.check(jane, "0043")).isEqualTo(OtpStatus.WRONG);
+        assertThat(otpService.check(jane, "000043")).isEqualTo(OtpStatus.WRONG);
         assertThat(otpService.check(jane, null)).isEqualTo(OtpStatus.WRONG);
 
         verify(memberRepository, never()).resetOtpAttempts(anyLong());
@@ -98,7 +98,7 @@ class OtpServiceTest {
         otp(1);
         when(memberRepository.countOtpAttempt(1L, 5)).thenReturn(0);
 
-        assertThat(otpService.check(jane, "0042")).isEqualTo(OtpStatus.TOO_MANY_ATTEMPTS);
+        assertThat(otpService.check(jane, "000042")).isEqualTo(OtpStatus.TOO_MANY_ATTEMPTS);
 
         verify(memberRepository, never()).resetOtpAttempts(anyLong());
     }
@@ -107,7 +107,7 @@ class OtpServiceTest {
     void should_refuse_an_expired_otp_without_counting_the_attempt() {
         otp(11);
 
-        assertThat(otpService.check(jane, "0042")).isEqualTo(OtpStatus.EXPIRED);
+        assertThat(otpService.check(jane, "000042")).isEqualTo(OtpStatus.EXPIRED);
 
         verifyNoInteractions(memberRepository);
     }
@@ -122,7 +122,7 @@ class OtpServiceTest {
     }
 
     private void otp(long ageMinutes) {
-        jane.setOtp("0042");
+        jane.setOtp("000042");
         jane.setOtpDate(DateTimeUtils.nowUtc().minusMinutes(ageMinutes));
     }
 
