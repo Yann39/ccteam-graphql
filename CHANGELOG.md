@@ -4,9 +4,13 @@ in progress
 
 - Added a demo mode: a read-only `ROLE_DEMO` role, and a demo instance (`ct.demo.enabled`) with a login endpoint
   without passcode, no writes and no push notifications, along with fictitious demo data
-- Added the club page API: `getClub` returns the description, the founding year and the website of the club (new
-  `club` table), its board and its statistics (members, events and participations per year, circuits visited), and
-  `updateClub` lets the administrators change the description, the founding year and the website
+- Added API for the club page (new dedicated page on frontend) to retrieve club information and let the administrators
+  change the data
+- Fixed a security issue in the `completeRegistration` endpoint, which allowed to replace the password of any member
+  without being authenticated. It now only sets the first password of an account whose e-mail address is confirmed,
+  and requires the one-time password sent by e-mail (`otp`)
+- One-time passwords are now blocked after 5 wrong attempts (HTTP status 429), a new one is then required. All of them,
+  including the ones to delete an account, expire after 10 minutes and can only be requested once per minute
 - Added unit tests
 
 # 1.3.4

@@ -20,11 +20,12 @@
 
 package com.ccteam.graphql.controller.rest;
 
-import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.entities.Member;
 import com.ccteam.graphql.model.DeleteAccountRequest;
 import com.ccteam.graphql.repository.MemberRepository;
 import com.ccteam.graphql.service.MailService;
+import com.ccteam.graphql.service.OtpService;
+import com.ccteam.graphql.service.OtpService.OtpStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,9 +34,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * REST account controller.
@@ -54,10 +53,12 @@ public class WebController {
 
     private final MemberRepository memberRepository;
     private final MailService mailService;
+    private final OtpService otpService;
 
-    public WebController(MemberRepository memberRepository, MailService mailService) {
+    public WebController(MemberRepository memberRepository, MailService mailService, OtpService otpService) {
         this.memberRepository = memberRepository;
         this.mailService = mailService;
+        this.otpService = otpService;
     }
 
     /**
@@ -106,9 +107,10 @@ public class WebController {
         }
 
         // check OTP
-        if (!Objects.equals(member.get().getOtp(), deleteAccountRequest.getOtp())) {
+        final OtpStatus otpStatus = otpService.check(member.get(), deleteAccountRequest.getOtp());
+        if (otpStatus != OtpStatus.VALID) {
             log.info("Invalid OTP for e-mail address {}", deleteAccountRequest.getEmail());
-            model.addAttribute(RESULT_ATTRIBUTE, "invalid_otp");
+            model.addAttribute(RESULT_ATTRIBUTE, otpStatus == OtpStatus.WRONG ? "invalid_otp" : "expired_otp");
             return REQUEST_DELETE_ACCOUNT_RESULT_VIEW;
         }
 
@@ -124,6 +126,7 @@ public class WebController {
      * <ul>
      *   <li>400 Bad request if e-mail address is missing from the request</li>
      *   <li>404 Not Found if no account has been found for the specified e-mail address</li>
+     *   <li>429 Too Many Requests if an OTP has just been sent</li>
      *   <li>207 Multi-status if the OTP has been successfully updated but the mail failed to be sent</li>
      *   <li>200 Ok if OTP has been sent successfully</li>
      * </ul>
@@ -147,10 +150,14 @@ public class WebController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
 
-        // generate a new 4-digits OTP and save the user
-        member.get().setOtp(String.format("%04d", ThreadLocalRandom.current().nextInt(10000)));
-        member.get().setOtpDate(DateTimeUtils.nowUtc());
-        memberRepository.save(member.get());
+        // a new OTP gives new attempts, so the cooldown applies here too
+        if (otpService.secondsBeforeNextOtp(member.get()) > 0) {
+            log.info("OTP refused for {}, cooldown active", request.get(EMAIL_REQUEST_FIELD));
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
+        }
+
+        // generate a new OTP and save the user
+        otpService.issue(member.get());
         log.info("Delete account OTP request has been generated and saved for e-mail address {}", request.get(EMAIL_REQUEST_FIELD));
 
         // send delete account OTP request e-mail

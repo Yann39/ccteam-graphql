@@ -20,17 +20,18 @@
 
 package com.ccteam.graphql.controller.rest;
 
+import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.entities.Member;
 import com.ccteam.graphql.model.DeleteAccountRequest;
 import com.ccteam.graphql.repository.MemberRepository;
 import com.ccteam.graphql.service.MailService;
+import com.ccteam.graphql.service.OtpService;
 import jakarta.mail.MessagingException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -44,6 +45,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class WebControllerTest {
@@ -54,14 +57,16 @@ class WebControllerTest {
     private MemberRepository memberRepository;
     @Mock
     private MailService mailService;
-    @InjectMocks
     private WebController controller;
 
     private final Member jane = member(1L, EMAIL);
 
     @BeforeEach
     void setUp() {
+        controller = new WebController(memberRepository, mailService, new OtpService(memberRepository));
         jane.setOtp("0042");
+        jane.setOtpDate(DateTimeUtils.nowUtc().minusMinutes(2));
+        lenient().when(memberRepository.countOtpAttempt(1L, OtpService.OTP_MAX_ATTEMPTS)).thenReturn(1);
         lenient().when(memberRepository.findByEmailCustom(EMAIL)).thenReturn(Optional.of(jane));
     }
 
@@ -83,6 +88,30 @@ class WebControllerTest {
     }
 
     @Test
+    void should_refuse_a_deletion_request_with_an_expired_or_blocked_otp() {
+        jane.setOtpDate(DateTimeUtils.nowUtc().minusMinutes(11));
+        assertThat(submit("0042")).isEqualTo("expired_otp");
+
+        jane.setOtpDate(DateTimeUtils.nowUtc());
+        when(memberRepository.countOtpAttempt(1L, OtpService.OTP_MAX_ATTEMPTS)).thenReturn(0);
+        assertThat(submit("0042")).isEqualTo("expired_otp");
+
+        // no OTP requested and none given
+        jane.setOtp(null);
+        assertThat(submit(null)).isEqualTo("expired_otp");
+    }
+
+    @Test
+    void should_not_send_a_new_otp_during_the_cooldown() {
+        jane.setOtpDate(DateTimeUtils.nowUtc());
+
+        assertThat(requestOtp(EMAIL)).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+
+        assertThat(jane.getOtp()).isEqualTo("0042");
+        verifyNoInteractions(mailService);
+    }
+
+    @Test
     void should_send_a_new_otp() throws Exception {
         jane.setOtp(null);
 
@@ -100,6 +129,12 @@ class WebControllerTest {
         assertThat(requestOtp("")).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(requestOtp("unknown@example.com")).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(requestOtp(EMAIL)).isEqualTo(HttpStatus.MULTI_STATUS);
+    }
+
+    private Object submit(String otp) {
+        final ExtendedModelMap model = new ExtendedModelMap();
+        controller.requestDeleteAccountSubmit(new DeleteAccountRequest(EMAIL, "reason", otp), model);
+        return model.getAttribute("result");
     }
 
     private Object requestOtp(String email) {

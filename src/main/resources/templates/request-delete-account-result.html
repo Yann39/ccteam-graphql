@@ -41,6 +41,7 @@
 <div th:switch="${result}">
     <p th:case="'success'">Votre demande de suppression de compte a bien été prise en compte. Vous pouvez fermer cette page</p>
     <p th:case="'invalid_otp'">Le code OTP indiqué n'est pas valide, veuillez soumettre à nouveau votre demande.</p>
+    <p th:case="'expired_otp'">Le code OTP a expiré ou a été bloqué après trop d'erreurs, veuillez demander un nouveau code.</p>
     <p th:case="'member_not_found'">Aucun compte n'a été trouvé avec cette adresse e-mail.</p>
     <p th:case="'missing_email'">Vous devez indiquer votre adresse e-mail</p>
 </div>

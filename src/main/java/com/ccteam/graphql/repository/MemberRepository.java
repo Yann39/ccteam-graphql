@@ -26,6 +26,7 @@ import com.ccteam.graphql.entities.EventMember;
 import com.ccteam.graphql.entities.Member;
 import com.ccteam.graphql.enums.BoardRole;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -261,4 +262,24 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
      * @return The number of members whose role differs from {@code role}
      */
     long countByRoleNot(Member.Role role);
+
+    /**
+     * Count an attempt on the current OTP of the given member, unless the maximum is already reached.
+     *
+     * @return The number of rows updated (1 if the attempt is allowed, 0 if there were too many attempts)
+     */
+    @Modifying
+    @Transactional
+    @Query(value = "update member set otp_attempts = otp_attempts + 1 where id = :memberId and otp_attempts < :maxAttempts", nativeQuery = true)
+    int countOtpAttempt(long memberId, int maxAttempts);
+
+    /**
+     * Reset the number of attempts on the OTP of the given member.
+     *
+     * @return The number of rows updated
+     */
+    @Modifying
+    @Transactional
+    @Query(value = "update member set otp_attempts = 0 where id = :memberId", nativeQuery = true)
+    int resetOtpAttempts(long memberId);
 }

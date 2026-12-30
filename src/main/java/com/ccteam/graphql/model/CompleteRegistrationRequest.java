@@ -37,5 +37,6 @@ public class CompleteRegistrationRequest {
 
     private String email;
     private String password;
+    private String otp;
 
 }

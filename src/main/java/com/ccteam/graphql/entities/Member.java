@@ -130,6 +130,13 @@ public class Member {
     private LocalDateTime otpDate;
 
     /**
+     * Count of attempts made on the last OTP. Read-only here, as it is only written by the queries of the repository, so
+     * that saving a member never overwrites the attempts counted in the meantime.
+     */
+    @Column(name = "otp_attempts", nullable = false, updatable = false)
+    private int otpAttempts = 0;
+
+    /**
      * Member's role in the application security model.
      */
     @Enumerated(EnumType.STRING)

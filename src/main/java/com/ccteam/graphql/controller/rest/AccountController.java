@@ -25,6 +25,8 @@ import com.ccteam.graphql.entities.Member;
 import com.ccteam.graphql.model.*;
 import com.ccteam.graphql.repository.MemberRepository;
 import com.ccteam.graphql.service.MailService;
+import com.ccteam.graphql.service.OtpService;
+import com.ccteam.graphql.service.OtpService.OtpStatus;
 import com.ccteam.graphql.service.TrustedDeviceService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -36,8 +38,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.security.SecureRandom;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Optional;
@@ -54,25 +54,25 @@ import java.util.Optional;
 @Slf4j
 public class AccountController {
 
-    public static final int OTP_RESEND_COOLDOWN_SECONDS = 60;
-    public static final int OTP_VALIDITY_MINUTES = 10;
     private static final String NO_EMAIL_ADDRESS_SPECIFIED = "No e-mail address specified";
     private static final String NO_MEMBER_FOUND = "No member found in the database with e-mail address {}";
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final MemberRepository memberRepository;
     private final MailService mailService;
     private final PasswordEncoder passwordEncoder;
     private final TrustedDeviceService trustedDeviceService;
+    private final OtpService otpService;
 
     public AccountController(MemberRepository memberRepository,
                              MailService mailService,
                              PasswordEncoder passwordEncoder,
-                             TrustedDeviceService trustedDeviceService) {
+                             TrustedDeviceService trustedDeviceService,
+                             OtpService otpService) {
         this.memberRepository = memberRepository;
         this.mailService = mailService;
         this.passwordEncoder = passwordEncoder;
         this.trustedDeviceService = trustedDeviceService;
+        this.otpService = otpService;
     }
 
     /**
@@ -114,7 +114,7 @@ public class AccountController {
 
         // account exist, OTP has been sent and is still valid (OTP was generated less than OTP_VALIDITY_MINUTES ago)
         final LocalDateTime now = DateTimeUtils.nowUtc();
-        final LocalDateTime expiryThreshold = now.minusMinutes(OTP_VALIDITY_MINUTES);
+        final LocalDateTime expiryThreshold = now.minusMinutes(OtpService.OTP_VALIDITY_MINUTES);
         if (!member.get().isVerified() && member.get().getOtp() != null && member.get().getOtpDate() != null
                 && member.get().getOtpDate().isAfter(expiryThreshold)) {
             log.info("Account with e-mail address {} exist, OTP has been sent and is still valid", checkAccountRequest.getEmail());
@@ -190,11 +190,8 @@ public class AccountController {
         member.setLastName(preRegisterRequest.getLastName());
         member.setEmail(preRegisterRequest.getEmail());
         member.setCreatedOn(DateTimeUtils.nowUtc());
-        // generate 4-digits OTP
-        member.setOtp(String.format("%04d", SECURE_RANDOM.nextInt(10000)));
-        member.setOtpDate(DateTimeUtils.nowUtc());
         member.setRole(Member.Role.ROLE_USER);
-        memberRepository.save(member);
+        otpService.issue(member);
 
         // send registration e-mail
         try {
@@ -214,7 +211,7 @@ public class AccountController {
      * Send a new one-time password to the specified e-mail address.
      * <p>
      * Used when the user didn't receive the first OTP or didn't enter it in time.
-     * Rate-limited to {@value OTP_RESEND_COOLDOWN_SECONDS} seconds between two resends per account,
+     * Rate-limited to {@value OtpService#OTP_RESEND_COOLDOWN_SECONDS} seconds between two resends per account,
      * enforced by comparing {@code member.otpDate} (which is updated by both {@code preRegister} and this endpoint)
      * to {@code now}. The cooldown therefore also applies between the initial registration and the first resend,
      * not just between two consecutive resends.
@@ -250,24 +247,15 @@ public class AccountController {
         }
 
         // enforce the resend cooldown so a flood of clicks (or a script) can't trigger a flood of mails to the user's inbox
-        final LocalDateTime lastOtpDate = member.get().getOtpDate();
-        if (lastOtpDate != null) {
-            final LocalDateTime now = DateTimeUtils.nowUtc();
-            // both in UTC, no daylight saving time change in between
-            final long elapsedSeconds = Duration.between(lastOtpDate, now).getSeconds();
-            if (elapsedSeconds < OTP_RESEND_COOLDOWN_SECONDS) {
-                final long secondsLeft = OTP_RESEND_COOLDOWN_SECONDS - elapsedSeconds;
-                log.info("Resend refused for {}, cooldown active, {} s left", resendOtpRequest.getEmail(), secondsLeft);
-                return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                        .body(Collections.singletonMap("secondsLeft", secondsLeft));
-            }
+        final long secondsLeft = otpService.secondsBeforeNextOtp(member.get());
+        if (secondsLeft > 0) {
+            log.info("Resend refused for {}, cooldown active, {} s left", resendOtpRequest.getEmail(), secondsLeft);
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Collections.singletonMap("secondsLeft", secondsLeft));
         }
 
-        // generate a new OTP and save the user — see comment on preRegister
-        // for why we use nextInt(10000) + %04d instead of nextInt(1000, 10000)
-        member.get().setOtp(String.format("%04d", SECURE_RANDOM.nextInt(10000)));
-        member.get().setOtpDate(DateTimeUtils.nowUtc());
-        memberRepository.save(member.get());
+        // generate a new OTP and save the user
+        otpService.issue(member.get());
         log.info("New OTP has been generated and saved for e-mail address {}", resendOtpRequest.getEmail());
 
         // send registration e-mail
@@ -285,6 +273,8 @@ public class AccountController {
 
     /**
      * Confirm the specified e-mail address by checking the specified one-time password which was sent on registration.
+     * <p>
+     * The OTP remains valid afterwards, as it has to be given again to {@code /rest/completeRegistration}.
      *
      * @param confirmEmailRequest The request data containing the user's e-mail address and the OTP to be confirmed
      * @return An empty body response with one of the following HTTP status :
@@ -293,6 +283,7 @@ public class AccountController {
      *   <li>404 Not found if the specified user's e-mail address has not been found in the database</li>
      *   <li>406 Not acceptable if the specified OTP has expired</li>
      *   <li>401 Unauthorized if the specified OTP does not match the one from the database</li>
+     *   <li>429 Too Many Requests if there were too many attempts on the OTP, a new one is required</li>
      *   <li>202 Accepted if e-mail has been verified successfully</li>
      * </ul>
      */
@@ -324,22 +315,13 @@ public class AccountController {
 
         final Member member = optMember.get();
 
-        // specified OTP has expired (generated more than OTP_VALIDITY_MINUTES ago)
-        final LocalDateTime now = DateTimeUtils.nowUtc();
-        if (member.getOtpDate() == null || member.getOtpDate().isBefore(now.minusMinutes(OTP_VALIDITY_MINUTES))) {
-            log.info("Specified OTP has expired (otpDate = {}, now = {})", member.getOtpDate(), now);
-            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
+        // verify OTP
+        final OtpStatus otpStatus = otpService.check(member, confirmEmailRequest.getOtp());
+        if (otpStatus != OtpStatus.VALID) {
+            return ResponseEntity.status(toHttpStatus(otpStatus)).build();
         }
 
-        // specified OTP does not match the one from the database
-        if (!member.getOtp().equalsIgnoreCase(confirmEmailRequest.getOtp())) {
-            log.info("Specified OTP {} does not match the one from the database", confirmEmailRequest.getOtp());
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-
-        // remove OTP data and activate member
-        member.setOtp(null);
-        member.setOtpDate(null);
+        // activate member, the OTP is kept as completeRegistration requires it too
         member.setVerified(true);
         memberRepository.save(member);
 
@@ -364,6 +346,7 @@ public class AccountController {
      *   <li>404 Not found if the specified user's e-mail address has not been found in the database</li>
      *   <li>406 Not acceptable if the specified OTP has expired</li>
      *   <li>401 Unauthorized if the specified OTP does not match the one from the database</li>
+     *   <li>429 Too Many Requests if there were too many attempts on the OTP, a new one is required</li>
      *   <li>200 Ok if the device has been trusted successfully</li>
      * </ul>
      */
@@ -393,20 +376,14 @@ public class AccountController {
 
         final Member member = optMember.get();
 
-        // same OTP validation as confirmEmail (expiry then match)
-        final LocalDateTime now = DateTimeUtils.nowUtc();
-        if (member.getOtpDate() == null || member.getOtpDate().isBefore(now.minusMinutes(OTP_VALIDITY_MINUTES))) {
-            log.info("Specified OTP has expired (otpDate = {}, now = {})", member.getOtpDate(), now);
-            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
-        }
-        if (member.getOtp() == null || !member.getOtp().equalsIgnoreCase(request.getOtp())) {
-            log.info("Specified OTP {} does not match the one from the database", request.getOtp());
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        // same OTP validation as confirmEmail
+        final OtpStatus otpStatus = otpService.check(member, request.getOtp());
+        if (otpStatus != OtpStatus.VALID) {
+            return ResponseEntity.status(toHttpStatus(otpStatus)).build();
         }
 
         // consume the OTP and trust the device
-        member.setOtp(null);
-        member.setOtpDate(null);
+        otpService.consume(member);
         memberRepository.save(member);
         trustedDeviceService.trustDevice(member.getId(), request.getDeviceSecret(), request.getDeviceLabel());
 
@@ -417,12 +394,23 @@ public class AccountController {
 
     /**
      * Complete the registration for the specified account, especially by setting the specified password.
+     * <p>
+     * This endpoint is public, so it only sets the first password of an account whose e-mail address has been
+     * confirmed, and requires the OTP again to be sure that the request comes from the owner of that e-mail address.
+     * It must never replace an existing password, otherwise anyone knowing the e-mail address of a member could take
+     * over the account.
      *
-     * @param completeRegistrationRequest The request data containing the user's e-mail address and the password to be defined
+     * @param completeRegistrationRequest The request data containing the user's e-mail address, the password to be
+     *                                    defined and the OTP
      * @return An empty body response with one of the following HTTP status :
      * <ul>
-     *   <li>400 Bad request if e-mail address or password is missing</li>
+     *   <li>400 Bad request if e-mail address, password or OTP is missing</li>
      *   <li>404 Not found if the specified user's e-mail address is not found in the database</li>
+     *   <li>409 Conflict if the account already has a password</li>
+     *   <li>403 Forbidden if the e-mail address has not been confirmed</li>
+     *   <li>406 Not acceptable if the specified OTP has expired</li>
+     *   <li>401 Unauthorized if the specified OTP does not match the one from the database</li>
+     *   <li>429 Too Many Requests if there were too many attempts on the OTP, a new one is required</li>
      *   <li>200 Ok if succeeded</li>
      * </ul>
      */
@@ -441,6 +429,12 @@ public class AccountController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
+        // OTP code has not been specified
+        if (completeRegistrationRequest.getOtp() == null || completeRegistrationRequest.getOtp().isEmpty()) {
+            log.info("No OTP code specified");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+
         // get member from the database given the specified e-mail address
         final Optional<Member> optMember = memberRepository.findByEmailCustom(completeRegistrationRequest.getEmail());
 
@@ -452,7 +446,25 @@ public class AccountController {
 
         final Member member = optMember.get();
 
-        // encode and store password
+        // registration already completed, never replace the existing password
+        if (member.getPassword() != null) {
+            log.warn("Registration refused for {}, the account already has a password", member.getEmail());
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+
+        // e-mail address has not been confirmed with the OTP
+        if (!member.isVerified()) {
+            log.warn("Registration refused for {}, the e-mail address has not been confirmed", member.getEmail());
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        final OtpStatus otpStatus = otpService.check(member, completeRegistrationRequest.getOtp());
+        if (otpStatus != OtpStatus.VALID) {
+            return ResponseEntity.status(toHttpStatus(otpStatus)).build();
+        }
+
+        // consume the OTP, encode and store password
+        otpService.consume(member);
         member.setPassword(passwordEncoder.encode(completeRegistrationRequest.getPassword()));
         member.setRole(Member.Role.ROLE_USER);
         member.setRegistrationDate(DateTimeUtils.nowUtc());
@@ -471,6 +483,7 @@ public class AccountController {
      * <ul>
      *   <li>400 Bad request if e-mail address is missing</li>
      *   <li>404 Not found if the specified user's e-mail address is not found in the database</li>
+     *   <li>429 Too Many Requests if an OTP has just been sent</li>
      *   <li>207 Multi-status if the user has been found but the confirmation e-mail failed to be sent</li>
      *   <li>200 Ok if succeeded</li>
      * </ul>
@@ -495,11 +508,13 @@ public class AccountController {
 
         final Member member = optMember.get();
 
-        // set new OTP — see comment on preRegister for why we use
-        // nextInt(10000) + %04d instead of nextInt(9999)
-        member.setOtp(String.format("%04d", SECURE_RANDOM.nextInt(10000)));
-        member.setOtpDate(DateTimeUtils.nowUtc());
-        memberRepository.save(member);
+        // a new OTP gives new attempts, so the cooldown applies here too
+        if (otpService.secondsBeforeNextOtp(member) > 0) {
+            log.info("Forgot password refused for {}, OTP cooldown active", member.getEmail());
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
+        }
+
+        otpService.issue(member);
 
         // send forgot password e-mail
         try {
@@ -512,6 +527,21 @@ public class AccountController {
 
         return ResponseEntity.status(HttpStatus.OK).build();
 
+    }
+
+    /**
+     * Get the HTTP status to return for an OTP which has been refused.
+     *
+     * @param otpStatus The result of the check, other than {@link OtpStatus#VALID}
+     * @return The HTTP status
+     */
+    private static HttpStatus toHttpStatus(OtpStatus otpStatus) {
+        return switch (otpStatus) {
+            case EXPIRED -> HttpStatus.NOT_ACCEPTABLE;
+            case TOO_MANY_ATTEMPTS -> HttpStatus.TOO_MANY_REQUESTS;
+            case WRONG -> HttpStatus.UNAUTHORIZED;
+            case VALID -> throw new IllegalArgumentException("The OTP is valid");
+        };
     }
 
 }

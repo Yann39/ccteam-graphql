@@ -101,6 +101,8 @@
                 alert('Bad request: e-mail address is missing.');
             } else if (response.status === 404) {
                 alert('No account found for the specified e-mail address.');
+            } else if (response.status === 429) {
+                alert('Un code vient déjà d\'être envoyé, veuillez patienter une minute avant d\'en demander un autre.');
             } else if (response.status === 207) {
                 alert('The mail failed to be sent.');
             } else if (response.status === 200) {
