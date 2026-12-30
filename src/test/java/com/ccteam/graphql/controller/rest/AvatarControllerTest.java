@@ -22,7 +22,6 @@ package com.ccteam.graphql.controller.rest;
 
 import com.ccteam.graphql.entities.Attachment;
 import com.ccteam.graphql.repository.MemberRepository;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -75,7 +74,6 @@ class AvatarControllerTest {
      * Through Spring MVC, which also takes part in the ETag handling.
      */
     @Test
-    @Disabled("AvatarController builds a malformed ETag: '\"' + a.getId() adds a char to a Long instead of concatenating, so 304 is never returned")
     void should_return_not_modified_until_the_avatar_changes() throws Exception {
         final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
         avatar("a.png", LocalDateTime.of(2026, 1, 1, 0, 0));

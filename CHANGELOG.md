@@ -12,6 +12,7 @@ in progress
 - One-time passwords now have 6 digits instead of 4
 - One-time passwords are blocked after 5 wrong attempts (HTTP status 429), a new one is then required. All of them,
   including the ones to delete an account, expire after 10 minutes and can only be requested once per minute
+- Fixed the avatars being downloaded again at each check of the cache, even when they had not changed
 - Added unit tests
 
 # 1.3.4

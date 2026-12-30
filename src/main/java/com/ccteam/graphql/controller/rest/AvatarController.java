@@ -88,7 +88,7 @@ public class AvatarController {
         final Attachment a = avatarOpt.get();
 
         // etag combines the attachment id and its upload timestamp, if they change it invalidates the client's cache automatically
-        final String etag = '"' + a.getId() + "-" + a.getUploadDate().toEpochSecond(ZoneOffset.UTC) + '"';
+        final String etag = "\"" + a.getId() + "-" + a.getUploadDate().toEpochSecond(ZoneOffset.UTC) + '"';
 
         if (etag.equals(ifNoneMatch)) {
             // client has the current version cached, short-circuit with a 304 (no body)
