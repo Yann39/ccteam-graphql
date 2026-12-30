@@ -553,7 +553,8 @@ public class EventService {
      * capping the total number of sessions so a typo cannot generate thousands of rows.
      */
     private void validateSessionGroups(List<EventSessionGroupInput> groups) throws CustomGraphQLException {
-        int total = 0;
+        // a long, the sum of huge counts would overflow an int and pass under the limit
+        long total = 0;
         for (final EventSessionGroupInput group : groups) {
             if (group == null || group.count() == null || group.durationMinutes() == null
                     || group.count() < 1 || group.durationMinutes() < 1

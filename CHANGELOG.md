@@ -22,6 +22,7 @@ in progress
 - Fixed the avatars being downloaded again at each check of the cache, even when they had not changed
 - Fixed the missing GraphQL error when a JWT token has a wrong signature or algorithm, `wrong_token_format` is now
   returned
+- Fixed the limit of 50 sessions per event, which could be bypassed with huge numbers of sessions
 - Added unit tests
 
 # 1.3.4

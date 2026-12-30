@@ -326,6 +326,14 @@ class EventServiceTest {
         assertThat(event.getSessions()).hasSize(50);
     }
 
+    @Test
+    void should_limit_the_number_of_sessions_even_when_the_total_overflows_an_int() {
+        final List<EventSessionGroupInput> overflowing =
+                List.of(group(Integer.MAX_VALUE, 20), group(Integer.MAX_VALUE, 20));
+
+        assertErrorCode("too_many_sessions", () -> service.setEventSessions(EVENT_ID, overflowing));
+    }
+
     // ---- participation details ----
 
     @Test
