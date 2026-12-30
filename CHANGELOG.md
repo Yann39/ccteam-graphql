@@ -1,12 +1,13 @@
 # 1.4.0
 
-2026-12-19
+in progress
 
 - Added a demo mode: a read-only `ROLE_DEMO` role, and a demo instance (`ct.demo.enabled`) with a login endpoint
   without passcode, no writes and no push notifications, along with fictitious demo data
 - Added the club page API: `getClub` returns the description, the founding year and the website of the club (new
   `club` table), its board and its statistics (members, events and participations per year, circuits visited), and
   `updateClub` lets the administrators change the description, the founding year and the website
+- Added unit tests
 
 # 1.3.4
 

@@ -1,0 +1,109 @@
+/*
+ * Copyright (c) 2026 by Yann39
+ *
+ * This file is part of CCTeam GraphQL application.
+ *
+ * CCTeam GraphQL is free software: you can redistribute it
+ * and/or modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * CCTeam GraphQL is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with CCTeam GraphQL. If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+package com.ccteam.graphql.controller.rest;
+
+import com.ccteam.graphql.entities.Member;
+import com.ccteam.graphql.model.DeleteAccountRequest;
+import com.ccteam.graphql.repository.MemberRepository;
+import com.ccteam.graphql.service.MailService;
+import jakarta.mail.MessagingException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.ui.ExtendedModelMap;
+
+import java.util.Map;
+import java.util.Optional;
+
+import static com.ccteam.graphql.TestFixtures.member;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
+
+@ExtendWith(MockitoExtension.class)
+class WebControllerTest {
+
+    private static final String EMAIL = "jane@example.com";
+
+    @Mock
+    private MemberRepository memberRepository;
+    @Mock
+    private MailService mailService;
+    @InjectMocks
+    private WebController controller;
+
+    private final Member jane = member(1L, EMAIL);
+
+    @BeforeEach
+    void setUp() {
+        jane.setOtp("0042");
+        lenient().when(memberRepository.findByEmailCustom(EMAIL)).thenReturn(Optional.of(jane));
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "-", value = {
+            "-, 0042, missing_email",
+            "unknown@example.com, 0042, member_not_found",
+            "jane@example.com, 0043, invalid_otp",
+            "jane@example.com, -, invalid_otp",
+            "jane@example.com, 0042, success"
+    })
+    void should_show_the_result_of_a_deletion_request(String email, String otp, String expected) {
+        final ExtendedModelMap model = new ExtendedModelMap();
+
+        final String view = controller.requestDeleteAccountSubmit(new DeleteAccountRequest(email, "reason", otp), model);
+
+        assertThat(view).isEqualTo("request-delete-account-result");
+        assertThat(model.getAttribute("result")).isEqualTo(expected);
+    }
+
+    @Test
+    void should_send_a_new_otp() throws Exception {
+        jane.setOtp(null);
+
+        assertThat(requestOtp(EMAIL)).isEqualTo(HttpStatus.OK);
+
+        assertThat(jane.getOtp()).matches("\\d{4}");
+        verify(memberRepository).save(jane);
+        verify(mailService).sendDeleteAccountRequestOtpEmail(jane);
+    }
+
+    @Test
+    void should_report_why_no_otp_was_sent() throws Exception {
+        doThrow(new MessagingException("SMTP down")).when(mailService).sendDeleteAccountRequestOtpEmail(jane);
+
+        assertThat(requestOtp("")).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(requestOtp("unknown@example.com")).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(requestOtp(EMAIL)).isEqualTo(HttpStatus.MULTI_STATUS);
+    }
+
+    private Object requestOtp(String email) {
+        return controller.requestDeleteAccountOtp(Map.of("email", email)).getStatusCode();
+    }
+
+}
