@@ -111,6 +111,7 @@ public class LapRecordController {
      * @param conditions The track conditions
      * @param comments   Some comment about the lap record
      * @param isPublic   Whether the lap record is visible to other members ({@code null} defaults to public)
+     * @param authentication The current Spring Security authentication
      * @return A {@link LapRecord} object representing the lap record just created
      */
     @PreAuthorize("hasRole('MEMBER')")
@@ -122,10 +123,12 @@ public class LapRecordController {
                                      @Argument int lapTime,
                                      @Argument String conditions,
                                      @Argument String comments,
-                                     @Argument Boolean isPublic) {
+                                     @Argument Boolean isPublic,
+                                     Authentication authentication) {
         log.info("Received call to createLapRecord with parameters memberId = {}, trackId = {}, bikeId = {}, recordDate = {}, lapTime = {}, conditions = {}, comments = {}, isPublic = {}",
                 memberId, trackId, bikeId, recordDate, lapTime, conditions, comments, isPublic);
-        return lapRecordService.createLapRecord(memberId, trackId, bikeId, recordDate, lapTime, conditions, comments, isPublic);
+        return lapRecordService.createLapRecord(memberId, trackId, bikeId, recordDate, lapTime, conditions,
+                comments, isPublic, authentication);
     }
 
     /**
@@ -138,6 +141,7 @@ public class LapRecordController {
      * @param conditions  The track conditions
      * @param comments    Some comment about the lap record
      * @param isPublic    Whether the lap record is visible to other members ({@code null} keeps the current visibility)
+     * @param authentication The current Spring Security authentication
      * @return A {@link LapRecord} object representing the lap record just created
      */
     @PreAuthorize("hasRole('MEMBER')")
@@ -149,24 +153,26 @@ public class LapRecordController {
                                      @Argument int lapTime,
                                      @Argument String conditions,
                                      @Argument String comments,
-                                     @Argument Boolean isPublic) {
+                                     @Argument Boolean isPublic,
+                                     Authentication authentication) {
         log.info("Received call to updateLapRecord with parameters lapRecordId = {}, trackId = {}, bikeId = {}, recordDate = {}, lapTime = {}, conditions = {}, comments = {}, isPublic = {}",
                 lapRecordId, trackId, bikeId, recordDate, lapTime, conditions, comments, isPublic);
         return lapRecordService.updateLapRecord(lapRecordId, trackId, bikeId, recordDate, lapTime, conditions,
-                comments, isPublic);
+                comments, isPublic, authentication);
     }
 
     /**
      * Delete the lap record represented by the given lap record ID.
      *
      * @param lapRecordId The ID of the {@link LapRecord} to delete
+     * @param authentication The current Spring Security authentication
      * @return A {@link LapRecord} object representing the lap record just deleted
      */
     @PreAuthorize("hasRole('MEMBER')")
     @MutationMapping
-    public LapRecord deleteLapRecord(@Argument long lapRecordId) {
+    public LapRecord deleteLapRecord(@Argument long lapRecordId, Authentication authentication) {
         log.info("Received call to deleteLapRecord with parameters lapRecordId = {}", lapRecordId);
-        return lapRecordService.deleteLapRecord(lapRecordId);
+        return lapRecordService.deleteLapRecord(lapRecordId, authentication);
     }
 
 }

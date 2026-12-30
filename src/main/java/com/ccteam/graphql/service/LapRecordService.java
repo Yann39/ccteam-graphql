@@ -22,6 +22,7 @@ package com.ccteam.graphql.service;
 
 import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.config.graphql.CustomGraphQLException;
+import com.ccteam.graphql.config.security.OwnershipGuard;
 import com.ccteam.graphql.entities.Bike;
 import com.ccteam.graphql.entities.LapRecord;
 import com.ccteam.graphql.entities.Member;
@@ -31,6 +32,7 @@ import com.ccteam.graphql.repository.LapRecordRepository;
 import com.ccteam.graphql.repository.MemberRepository;
 import com.ccteam.graphql.repository.TrackRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -112,15 +114,18 @@ public class LapRecordService {
      * @param conditions The track conditions
      * @param comments   Some comment about the lap record
      * @param isPublic   Whether the lap record is visible to other members ({@code null} defaults to public)
+     * @param authentication The current Spring Security authentication
      * @return A {@link LapRecord} object representing the lap record just created
      */
-    public LapRecord createLapRecord(long memberId, long trackId, long bikeId, String recordDate, int lapTime, String conditions, String comments, Boolean isPublic) {
+    public LapRecord createLapRecord(long memberId, long trackId, long bikeId, String recordDate, int lapTime, String conditions, String comments, Boolean isPublic, Authentication authentication) {
 
         final Optional<Member> memberOptional = memberRepository.findByIdCustom(memberId);
         if (memberOptional.isEmpty()) {
             log.error("Member with ID {} has not been found in the database", memberId);
             throw new CustomGraphQLException("member_not_found", "Specified member ID has not been found in the database");
         }
+
+        OwnershipGuard.checkOwnerOrAdmin(memberOptional.get(), authentication);
 
         final Optional<Track> trackOptional = trackRepository.findByIdCustom(trackId);
         if (trackOptional.isEmpty()) {
@@ -133,6 +138,8 @@ public class LapRecordService {
             log.error("Bike with ID {} has not been found in the database", bikeId);
             throw new CustomGraphQLException("bike_not_found", "Specified bike ID has not been found in the database");
         }
+
+        checkBikeOwner(bikeOptional.get(), memberOptional.get(), authentication);
 
         final LapRecord lapRecord = new LapRecord();
         lapRecord.setMember(memberOptional.get());
@@ -159,15 +166,19 @@ public class LapRecordService {
      * @param conditions  The track conditions
      * @param comments    Some comment about the lap record
      * @param isPublic    Whether the lap record is visible to other members ({@code null} keeps the current visibility)
+     * @param authentication The current Spring Security authentication
      * @return A {@link LapRecord} object representing the lap record just created
      */
-    public LapRecord updateLapRecord(long lapRecordId, long trackId, long bikeId, String recordDate, int lapTime, String conditions, String comments, Boolean isPublic) {
+    public LapRecord updateLapRecord(long lapRecordId, long trackId, long bikeId, String recordDate, int lapTime, String conditions, String comments, Boolean isPublic, Authentication authentication) {
 
         final Optional<LapRecord> lapRecordOptional = lapRecordRepository.findByIdCustom(lapRecordId);
         if (lapRecordOptional.isEmpty()) {
             log.error("Lap record with id {} not found in the database", lapRecordId);
             throw new CustomGraphQLException("lap_record_not_found", "Specified lap record ID has not been found in the database");
         }
+
+        final LapRecord lapRecord = lapRecordOptional.get();
+        OwnershipGuard.checkOwnerOrAdmin(lapRecord.getMember(), authentication);
 
         final Optional<Track> trackOptional = trackRepository.findByIdCustom(trackId);
         if (trackOptional.isEmpty()) {
@@ -181,7 +192,10 @@ public class LapRecordService {
             throw new CustomGraphQLException("bike_not_found", "Specified bike ID has not been found in the database");
         }
 
-        final LapRecord lapRecord = lapRecordOptional.get();
+        // the bike already set on the lap record can be kept, whoever owns it
+        if (lapRecord.getBike() == null || !lapRecord.getBike().getId().equals(bikeId)) {
+            checkBikeOwner(bikeOptional.get(), lapRecord.getMember(), authentication);
+        }
 
         lapRecord.setTrack(trackOptional.get());
         lapRecord.setBike(bikeOptional.get());
@@ -201,9 +215,10 @@ public class LapRecordService {
      * Delete the lap record represented by the given lap record ID.
      *
      * @param lapRecordId The ID of the {@link LapRecord} to delete
+     * @param authentication The current Spring Security authentication
      * @return A {@link LapRecord} object representing the lap record just deleted
      */
-    public LapRecord deleteLapRecord(long lapRecordId) {
+    public LapRecord deleteLapRecord(long lapRecordId, Authentication authentication) {
         final Optional<LapRecord> lapRecordOptional = lapRecordRepository.findByIdCustom(lapRecordId);
         if (lapRecordOptional.isEmpty()) {
             log.error("Lap record with id {} not found in the database", lapRecordId);
@@ -211,8 +226,25 @@ public class LapRecordService {
         }
 
         final LapRecord lapRecord = lapRecordOptional.get();
+        OwnershipGuard.checkOwnerOrAdmin(lapRecord.getMember(), authentication);
+
         lapRecordRepository.delete(lapRecord);
         return lapRecord;
+    }
+
+    /**
+     * Check that the bike of a lap record belongs to the member who recorded the lap. Admins are not restricted.
+     * <p>
+     * Only the IDs are compared, as the owner of the bike is lazily loaded.
+     */
+    private static void checkBikeOwner(Bike bike, Member member, Authentication authentication) {
+        if (OwnershipGuard.isAdmin(authentication)) {
+            return;
+        }
+        if (bike.getMember() == null || !bike.getMember().getId().equals(member.getId())) {
+            log.warn("Bike {} does not belong to member {}, lap record refused", bike.getId(), member.getId());
+            throw new CustomGraphQLException("forbidden", "The bike does not belong to the member of the lap record");
+        }
     }
 
 }

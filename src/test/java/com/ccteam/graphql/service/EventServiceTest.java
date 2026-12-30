@@ -42,6 +42,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -51,6 +52,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.ccteam.graphql.TestFixtures.assertErrorCode;
+import static com.ccteam.graphql.TestFixtures.authentication;
 import static com.ccteam.graphql.TestFixtures.bike;
 import static com.ccteam.graphql.TestFixtures.member;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -67,6 +69,9 @@ class EventServiceTest {
     private static final long EVENT_ID = 74L;
     private static final long JANE_ID = 1L;
     private static final long JOHN_ID = 2L;
+    private static final Authentication JANE = authentication("jane@example.com", Member.Role.ROLE_MEMBER);
+    private static final Authentication JOHN = authentication("john@example.com", Member.Role.ROLE_MEMBER);
+    private static final Authentication ADMIN = authentication("admin@example.com", Member.Role.ROLE_ADMIN);
     private static final String START = "2026-07-13T08:00:00";
     private static final String END = "2026-07-13T17:00:00";
 
@@ -97,7 +102,7 @@ class EventServiceTest {
         lenient().when(eventRepository.findByIdCustom(EVENT_ID)).thenReturn(Optional.of(event));
         lenient().when(eventRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(memberRepository.findByIdCustom(JANE_ID)).thenReturn(Optional.of(jane));
-        lenient().when(memberRepository.existsById(JANE_ID)).thenReturn(true);
+        lenient().when(memberRepository.findById(JANE_ID)).thenReturn(Optional.of(jane));
         lenient().when(trackRepository.findByIdCustom(3L)).thenReturn(Optional.of(new Track()));
         lenient().when(organizerRepository.findById(4L)).thenReturn(Optional.of(new Organizer()));
     }
@@ -155,8 +160,8 @@ class EventServiceTest {
         assertErrorCode("event_not_found",
                 () -> service.updateEvent(404L, "T", "D", START, END, 3L, 4L, null, JANE_ID));
         assertErrorCode("event_not_found", () -> service.deleteEvent(404L));
-        assertErrorCode("event_not_found", () -> service.registerToEvent(404L, JANE_ID, null));
-        assertErrorCode("event_not_found", () -> service.unregisterFromEvent(404L, JANE_ID));
+        assertErrorCode("event_not_found", () -> service.registerToEvent(404L, JANE_ID, null, JANE));
+        assertErrorCode("event_not_found", () -> service.unregisterFromEvent(404L, JANE_ID, JANE));
         assertErrorCode("event_not_found", () -> service.setEventMemberBike(404L, JANE_ID, null));
         assertErrorCode("event_not_found", () -> service.setEventSessions(404L, List.of()));
         assertErrorCode("event_not_found", () -> service.setEventMemberSessions(404L, JANE_ID, List.of()));
@@ -170,7 +175,7 @@ class EventServiceTest {
         final Bike bike = bike(10L, jane);
         when(bikeRepository.findById(10L)).thenReturn(Optional.of(bike));
 
-        service.registerToEvent(EVENT_ID, JANE_ID, 10L);
+        service.registerToEvent(EVENT_ID, JANE_ID, 10L, JANE);
 
         assertThat(event.getParticipants()).singleElement().satisfies(participation -> {
             assertThat(participation.getMember()).isSameAs(jane);
@@ -181,7 +186,7 @@ class EventServiceTest {
 
     @Test
     void should_register_a_member_without_bike() {
-        service.registerToEvent(EVENT_ID, JANE_ID, null);
+        service.registerToEvent(EVENT_ID, JANE_ID, null, JANE);
 
         assertThat(event.getParticipants()).singleElement().extracting(EventMember::getBike).isNull();
     }
@@ -190,15 +195,15 @@ class EventServiceTest {
     void should_refuse_to_register_twice() {
         participation(100L, jane);
 
-        assertErrorCode("member_already_registered_to_event", () -> service.registerToEvent(EVENT_ID, JANE_ID, null));
+        assertErrorCode("member_already_registered_to_event", () -> service.registerToEvent(EVENT_ID, JANE_ID, null, JANE));
     }
 
     @Test
     void should_refuse_the_bike_of_another_member() {
         when(bikeRepository.findById(10L)).thenReturn(Optional.of(bike(10L, john)));
 
-        assertErrorCode("bike_not_owned", () -> service.registerToEvent(EVENT_ID, JANE_ID, 10L));
-        assertErrorCode("bike_not_found", () -> service.registerToEvent(EVENT_ID, JANE_ID, 404L));
+        assertErrorCode("bike_not_owned", () -> service.registerToEvent(EVENT_ID, JANE_ID, 10L, JANE));
+        assertErrorCode("bike_not_found", () -> service.registerToEvent(EVENT_ID, JANE_ID, 404L, JANE));
         participation(100L, jane);
         assertErrorCode("bike_not_owned", () -> service.setEventMemberBike(EVENT_ID, JANE_ID, 10L));
         verify(eventRepository, never()).save(any());
@@ -222,9 +227,29 @@ class EventServiceTest {
         participation(100L, jane);
         final EventMember johnParticipation = participation(101L, john);
 
-        service.unregisterFromEvent(EVENT_ID, JANE_ID);
+        service.unregisterFromEvent(EVENT_ID, JANE_ID, JANE);
 
         assertThat(event.getParticipants()).containsExactly(johnParticipation);
+    }
+
+    @Test
+    void a_member_cannot_register_or_unregister_another_member() {
+        assertErrorCode("forbidden", () -> service.registerToEvent(EVENT_ID, JANE_ID, null, JOHN));
+        assertThat(event.getParticipants()).isEmpty();
+
+        final EventMember participation = participation(100L, jane);
+        assertErrorCode("forbidden", () -> service.unregisterFromEvent(EVENT_ID, JANE_ID, JOHN));
+        assertThat(event.getParticipants()).containsExactly(participation);
+        verify(eventRepository, never()).save(any());
+    }
+
+    @Test
+    void an_admin_can_register_and_unregister_any_member() {
+        service.registerToEvent(EVENT_ID, JANE_ID, null, ADMIN);
+        assertThat(event.getParticipants()).singleElement().extracting(EventMember::getMember).isSameAs(jane);
+
+        service.unregisterFromEvent(EVENT_ID, JANE_ID, ADMIN);
+        assertThat(event.getParticipants()).isEmpty();
     }
 
     @Test
@@ -232,7 +257,7 @@ class EventServiceTest {
         participation(101L, john);
         final String code = "member_not_registered_to_event";
 
-        assertErrorCode(code, () -> service.unregisterFromEvent(EVENT_ID, JANE_ID));
+        assertErrorCode(code, () -> service.unregisterFromEvent(EVENT_ID, JANE_ID, JANE));
         assertErrorCode(code, () -> service.setEventMemberBike(EVENT_ID, JANE_ID, null));
         assertErrorCode(code, () -> service.setEventMemberSessions(EVENT_ID, JANE_ID, List.of()));
         assertErrorCode(code, () -> service.setEventMemberComment(EVENT_ID, JANE_ID, "Hi"));

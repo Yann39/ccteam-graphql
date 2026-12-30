@@ -24,6 +24,10 @@ import com.ccteam.graphql.config.graphql.CustomGraphQLException;
 import com.ccteam.graphql.entities.Bike;
 import com.ccteam.graphql.entities.Member;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
@@ -53,6 +57,10 @@ public final class TestFixtures {
         bike.setModelName("R6");
         bike.setMember(owner);
         return bike;
+    }
+
+    public static Authentication authentication(String email, Member.Role role) {
+        return UsernamePasswordAuthenticationToken.authenticated(email, null, List.of(role));
     }
 
     /**

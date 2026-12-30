@@ -26,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
 /**
@@ -52,6 +53,7 @@ public class BikeController {
      * @param modelName    The model name
      * @param engineSize   The engine size
      * @param year         The year
+     * @param authentication The current Spring Security authentication
      * @return The created {@link Bike}
      */
     @PreAuthorize("hasRole('MEMBER')")
@@ -60,10 +62,11 @@ public class BikeController {
                                 @Argument String manufacturer,
                                 @Argument String modelName,
                                 @Argument Integer engineSize,
-                                @Argument Integer year) {
+                                @Argument Integer year,
+                                Authentication authentication) {
         log.info("Received call to addBikeToMember with parameters memberId = {}, manufacturer = {}, modelName = {}",
                 memberId, manufacturer, modelName);
-        return bikeService.addBikeToMember(memberId, manufacturer, modelName, engineSize, year);
+        return bikeService.addBikeToMember(memberId, manufacturer, modelName, engineSize, year, authentication);
     }
 
     /**
@@ -77,6 +80,7 @@ public class BikeController {
      * @param current      Whether this bike is the member's current bike
      *                     (optional). When set to {@code true} the service
      *                     unflags any other bike of the same member.
+     * @param authentication The current Spring Security authentication
      * @return The updated {@link Bike}
      */
     @PreAuthorize("hasRole('MEMBER')")
@@ -86,22 +90,24 @@ public class BikeController {
                            @Argument String modelName,
                            @Argument Integer engineSize,
                            @Argument Integer year,
-                           @Argument Boolean current) {
+                           @Argument Boolean current,
+                           Authentication authentication) {
         log.info("Received call to updateBike with parameters bikeId = {}, manufacturer = {}, modelName = {}, current = {}",
                 bikeId, manufacturer, modelName, current);
-        return bikeService.updateBike(bikeId, manufacturer, modelName, engineSize, year, current);
+        return bikeService.updateBike(bikeId, manufacturer, modelName, engineSize, year, current, authentication);
     }
 
     /**
      * Delete an existing bike.
      *
      * @param bikeId The bike ID
+     * @param authentication The current Spring Security authentication
      * @return The deleted {@link Bike}
      */
     @PreAuthorize("hasRole('MEMBER')")
     @MutationMapping
-    public Bike deleteBike(@Argument Long bikeId) {
+    public Bike deleteBike(@Argument Long bikeId, Authentication authentication) {
         log.info("Received call to deleteBike with parameters bikeId = {}", bikeId);
-        return bikeService.deleteBike(bikeId);
+        return bikeService.deleteBike(bikeId, authentication);
     }
 }

@@ -22,10 +22,12 @@ package com.ccteam.graphql.service;
 
 import com.ccteam.graphql.config.DateTimeUtils;
 import com.ccteam.graphql.config.graphql.CustomGraphQLException;
+import com.ccteam.graphql.config.security.OwnershipGuard;
 import com.ccteam.graphql.entities.*;
 import com.ccteam.graphql.model.EventSessionGroupInput;
 import com.ccteam.graphql.repository.*;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -303,10 +305,11 @@ public class EventService {
      * @param bikeId   Optional bike id to pin to the participation, pass {@code null} to register without committing
      *                 to a bike (the member can pick later via {@link #setEventMemberBike}).
      *                 When non-null, the bike must belong to {@code memberId}.
+     * @param authentication The current Spring Security authentication
      * @return An {@link Event} object representing the event just registered
      */
     @Transactional
-    public Event registerToEvent(long eventId, long memberId, Long bikeId) throws CustomGraphQLException {
+    public Event registerToEvent(long eventId, long memberId, Long bikeId, Authentication authentication) throws CustomGraphQLException {
 
         // check that the event exists
         final Optional<Event> eventOptional = eventRepository.findByIdCustom(eventId);
@@ -321,6 +324,8 @@ public class EventService {
             log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found", "Specified member has not been found in the database");
         }
+
+        OwnershipGuard.checkOwnerOrAdmin(memberOptional.get(), authentication);
 
         final Event event = eventOptional.get();
 
@@ -593,10 +598,11 @@ public class EventService {
      *
      * @param eventId  The event ID
      * @param memberId The member ID
+     * @param authentication The current Spring Security authentication
      * @return An {@link Event} object representing the event just unregistered
      */
     @Transactional
-    public Event unregisterFromEvent(long eventId, long memberId) throws CustomGraphQLException {
+    public Event unregisterFromEvent(long eventId, long memberId, Authentication authentication) throws CustomGraphQLException {
 
         // check that event exists
         final Optional<Event> eventOptional = eventRepository.findByIdCustom(eventId);
@@ -606,10 +612,13 @@ public class EventService {
         }
 
         // check that member exists
-        if (!memberRepository.existsById(memberId)) {
+        final Optional<Member> memberOptional = memberRepository.findById(memberId);
+        if (memberOptional.isEmpty()) {
             log.error(MEMBER_NOT_FOUND_LOG, memberId);
             throw new CustomGraphQLException("member_not_found", "Specified member has not been found in the database");
         }
+
+        OwnershipGuard.checkOwnerOrAdmin(memberOptional.get(), authentication);
 
         final Event event = eventOptional.get();
 

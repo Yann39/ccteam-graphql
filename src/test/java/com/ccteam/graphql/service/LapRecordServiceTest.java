@@ -36,10 +36,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
 
 import java.util.Optional;
 
 import static com.ccteam.graphql.TestFixtures.assertErrorCode;
+import static com.ccteam.graphql.TestFixtures.authentication;
 import static com.ccteam.graphql.TestFixtures.bike;
 import static com.ccteam.graphql.TestFixtures.member;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,6 +55,10 @@ import static org.mockito.Mockito.when;
 class LapRecordServiceTest {
 
     private static final String DATE = "2026-07-13T10:00:00";
+    // the case of the e-mail address is ignored
+    private static final Authentication JANE = authentication("JANE@example.com", Member.Role.ROLE_MEMBER);
+    private static final Authentication JOHN = authentication("john@example.com", Member.Role.ROLE_MEMBER);
+    private static final Authentication ADMIN = authentication("admin@example.com", Member.Role.ROLE_ADMIN);
 
     @Mock
     private LapRecordRepository lapRecordRepository;
@@ -80,7 +86,7 @@ class LapRecordServiceTest {
     @ParameterizedTest
     @CsvSource(nullValues = "-", value = {"-, true", "true, true", "false, false"})
     void a_lap_record_is_public_by_default(Boolean isPublic, boolean expected) {
-        final LapRecord created = service.createLapRecord(1L, 3L, 10L, DATE, 95_120, "Dry", "PB", isPublic);
+        final LapRecord created = service.createLapRecord(1L, 3L, 10L, DATE, 95_120, "Dry", "PB", isPublic, JANE);
 
         assertThat(created.getIsPublic()).isEqualTo(expected);
         assertThat(created.getMember()).isSameAs(jane);
@@ -92,29 +98,75 @@ class LapRecordServiceTest {
 
     @Test
     void updating_without_visibility_keeps_a_private_record_private() {
-        final LapRecord existing = new LapRecord();
+        final LapRecord existing = existingRecord();
         existing.setIsPublic(false);
-        when(lapRecordRepository.findByIdCustom(5L)).thenReturn(Optional.of(existing));
 
-        service.updateLapRecord(5L, 3L, 10L, DATE, 94_000, null, null, null);
+        service.updateLapRecord(5L, 3L, 10L, DATE, 94_000, null, null, null, JANE);
 
         assertThat(existing.getIsPublic()).isFalse();
         assertThat(existing.getLapTime()).isEqualTo(94_000);
         assertThat(existing.getModifiedOn()).isNotNull();
     }
 
+    @Test
+    void a_member_cannot_modify_the_lap_records_of_another_member() {
+        final LapRecord existing = existingRecord();
+
+        assertErrorCode("forbidden", () -> service.createLapRecord(1L, 3L, 10L, DATE, 1, null, null, null, JOHN));
+        assertErrorCode("forbidden", () -> service.updateLapRecord(5L, 3L, 10L, DATE, 1, null, null, null, JOHN));
+        assertErrorCode("forbidden", () -> service.deleteLapRecord(5L, JOHN));
+
+        assertThat(existing.getLapTime()).isEqualTo(95_120);
+        verify(lapRecordRepository, never()).save(any());
+        verify(lapRecordRepository, never()).delete(any());
+    }
+
+    @Test
+    void the_owner_and_the_admins_can_delete_a_lap_record() {
+        final LapRecord existing = existingRecord();
+
+        assertThat(service.deleteLapRecord(5L, JANE)).isSameAs(existing);
+        assertThat(service.deleteLapRecord(5L, ADMIN)).isSameAs(existing);
+    }
+
+    @Test
+    void a_member_cannot_use_the_bike_of_another_member() {
+        final LapRecord existing = existingRecord();
+        final Bike other = bike(11L, member(2L, "john@example.com"));
+        when(bikeRepository.findById(11L)).thenReturn(Optional.of(other));
+
+        assertErrorCode("forbidden", () -> service.createLapRecord(1L, 3L, 11L, DATE, 1, null, null, null, JANE));
+        assertErrorCode("forbidden", () -> service.updateLapRecord(5L, 3L, 11L, DATE, 1, null, null, null, JANE));
+        verify(lapRecordRepository, never()).save(any());
+
+        // unless it is already the one of the lap record, or for an admin
+        service.updateLapRecord(5L, 3L, 11L, DATE, 1, null, null, null, ADMIN);
+        assertThat(existing.getBike()).isSameAs(other);
+        service.updateLapRecord(5L, 3L, 11L, DATE, 94_000, null, null, null, JANE);
+        assertThat(existing.getLapTime()).isEqualTo(94_000);
+    }
+
     @ParameterizedTest
     @CsvSource({"404, 3, 10, member_not_found", "1, 404, 10, track_not_found", "1, 3, 404, bike_not_found"})
     void should_refuse_unknown_references(long memberId, long trackId, long bikeId, String code) {
-        assertErrorCode(code, () -> service.createLapRecord(memberId, trackId, bikeId, DATE, 1, null, null, null));
+        assertErrorCode(code, () -> service.createLapRecord(memberId, trackId, bikeId, DATE, 1, null, null, null, JANE));
         verify(lapRecordRepository, never()).save(any());
     }
 
     @Test
     void should_refuse_an_unknown_lap_record() {
         assertErrorCode("lap_record_not_found",
-                () -> service.updateLapRecord(404L, 3L, 10L, DATE, 1, null, null, null));
-        assertErrorCode("lap_record_not_found", () -> service.deleteLapRecord(404L));
+                () -> service.updateLapRecord(404L, 3L, 10L, DATE, 1, null, null, null, JANE));
+        assertErrorCode("lap_record_not_found", () -> service.deleteLapRecord(404L, JANE));
+    }
+
+    private LapRecord existingRecord() {
+        final LapRecord existing = new LapRecord();
+        existing.setMember(jane);
+        existing.setBike(bike);
+        existing.setLapTime(95_120);
+        when(lapRecordRepository.findByIdCustom(5L)).thenReturn(Optional.of(existing));
+        return existing;
     }
 
 }

@@ -30,11 +30,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
 import java.util.Optional;
 
 import static com.ccteam.graphql.TestFixtures.assertErrorCode;
+import static com.ccteam.graphql.TestFixtures.authentication;
 import static com.ccteam.graphql.TestFixtures.bike;
 import static com.ccteam.graphql.TestFixtures.member;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,10 +44,16 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class BikeServiceTest {
+
+    // the case of the e-mail address is ignored
+    private static final Authentication JANE = authentication("JANE@example.com", Member.Role.ROLE_MEMBER);
+    private static final Authentication JOHN = authentication("john@example.com", Member.Role.ROLE_MEMBER);
+    private static final Authentication ADMIN = authentication("admin@example.com", Member.Role.ROLE_ADMIN);
 
     @Mock
     private BikeRepository bikeRepository;
@@ -69,7 +77,7 @@ class BikeServiceTest {
     void should_add_a_bike_to_a_member() {
         when(memberRepository.findByIdCustom(1L)).thenReturn(Optional.of(jane));
 
-        final Bike added = service.addBikeToMember(1L, "Honda", "CBR", 600, 2005);
+        final Bike added = service.addBikeToMember(1L, "Honda", "CBR", 600, 2005, JANE);
 
         assertThat(added.getMember()).isSameAs(jane);
         assertThat(added.getManufacturer()).isEqualTo("Honda");
@@ -82,7 +90,7 @@ class BikeServiceTest {
         previous.setCurrent(true);
         when(bikeRepository.findByMemberIdAndCurrentTrueAndIdNot(1L, 10L)).thenReturn(List.of(previous));
 
-        service.updateBike(10L, "Yamaha", "R6", 600, 2010, true);
+        service.updateBike(10L, "Yamaha", "R6", 600, 2010, true, JANE);
 
         assertThat(bike.getCurrent()).isTrue();
         assertThat(previous.getCurrent()).isFalse();
@@ -93,7 +101,7 @@ class BikeServiceTest {
     void the_current_flag_is_kept_when_not_specified() {
         bike.setCurrent(true);
 
-        service.updateBike(10L, "Yamaha", "R6", 600, 2010, null);
+        service.updateBike(10L, "Yamaha", "R6", 600, 2010, null, JANE);
 
         assertThat(bike.getCurrent()).isTrue();
         verify(bikeRepository, never()).findByMemberIdAndCurrentTrueAndIdNot(any(), any());
@@ -101,17 +109,48 @@ class BikeServiceTest {
 
     @Test
     void should_delete_a_bike_with_its_maintenance_reminders() {
-        assertThat(service.deleteBike(10L)).isSameAs(bike);
+        assertThat(service.deleteBike(10L, JANE)).isSameAs(bike);
 
         verify(maintenanceService).deleteBikeMaintenanceReminders(10L);
         verify(bikeRepository).delete(bike);
     }
 
     @Test
+    void a_member_cannot_modify_the_bikes_of_another_member() {
+        when(memberRepository.findByIdCustom(1L)).thenReturn(Optional.of(jane));
+
+        assertErrorCode("forbidden", () -> service.addBikeToMember(1L, "Honda", "CBR", 600, 2005, JOHN));
+        assertErrorCode("forbidden", () -> service.updateBike(10L, "Honda", "CBR", 600, 2005, true, JOHN));
+        assertErrorCode("forbidden", () -> service.deleteBike(10L, JOHN));
+
+        assertThat(bike.getManufacturer()).isEqualTo("Yamaha");
+        verify(bikeRepository, never()).save(any());
+        verify(bikeRepository, never()).delete(any());
+        verifyNoInteractions(maintenanceService);
+    }
+
+    @Test
+    void an_admin_can_modify_any_bike() {
+        when(memberRepository.findByIdCustom(1L)).thenReturn(Optional.of(jane));
+
+        assertThat(service.addBikeToMember(1L, "Honda", "CBR", 600, 2005, ADMIN).getMember()).isSameAs(jane);
+        assertThat(service.updateBike(10L, "Honda", "CBR", 600, 2005, null, ADMIN).getManufacturer()).isEqualTo("Honda");
+        assertThat(service.deleteBike(10L, ADMIN)).isSameAs(bike);
+    }
+
+    @Test
+    void only_an_admin_can_modify_a_bike_without_owner() {
+        bike.setMember(null);
+
+        assertErrorCode("forbidden", () -> service.deleteBike(10L, JANE));
+        assertThat(service.deleteBike(10L, ADMIN)).isSameAs(bike);
+    }
+
+    @Test
     void should_refuse_unknown_member_and_bike() {
-        assertErrorCode("member_not_found", () -> service.addBikeToMember(404L, "Honda", "CBR", 600, 2005));
-        assertErrorCode("bike_not_found", () -> service.updateBike(404L, "Honda", "CBR", 600, 2005, null));
-        assertErrorCode("bike_not_found", () -> service.deleteBike(404L));
+        assertErrorCode("member_not_found", () -> service.addBikeToMember(404L, "Honda", "CBR", 600, 2005, JANE));
+        assertErrorCode("bike_not_found", () -> service.updateBike(404L, "Honda", "CBR", 600, 2005, null, JANE));
+        assertErrorCode("bike_not_found", () -> service.deleteBike(404L, JANE));
     }
 
 }

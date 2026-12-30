@@ -234,16 +234,18 @@ public class EventController {
      * @param memberId The member ID
      * @param bikeId   Optional bike id to pin to the participation (may be {@code null}).
      *                 When non-null, the bike must belong to {@code memberId}.
+     * @param authentication The current Spring Security authentication
      * @return An {@link Event} object representing the event just registered
      */
     @PreAuthorize("hasRole('MEMBER')")
     @MutationMapping
     public Event registerToEvent(@Argument long eventId,
                                  @Argument long memberId,
-                                 @Argument Long bikeId) {
+                                 @Argument Long bikeId,
+                                 Authentication authentication) {
         log.info("Received call to registerToEvent with parameters eventId = {}, memberId = {}, bikeId = {}",
                 eventId, memberId, bikeId);
-        return eventService.registerToEvent(eventId, memberId, bikeId);
+        return eventService.registerToEvent(eventId, memberId, bikeId, authentication);
     }
 
     /**
@@ -251,13 +253,16 @@ public class EventController {
      *
      * @param eventId  The event ID
      * @param memberId The member ID
+     * @param authentication The current Spring Security authentication
      * @return An {@link Event} object representing the event just unregistered
      */
     @PreAuthorize("hasRole('MEMBER')")
     @MutationMapping
-    public Event unregisterFromEvent(@Argument long eventId, @Argument long memberId) {
+    public Event unregisterFromEvent(@Argument long eventId,
+                                     @Argument long memberId,
+                                     Authentication authentication) {
         log.info("Received call to unregisterFromEvent with parameters eventId = {}, memberId = {}", eventId, memberId);
-        return eventService.unregisterFromEvent(eventId, memberId);
+        return eventService.unregisterFromEvent(eventId, memberId, authentication);
     }
 
     /**
