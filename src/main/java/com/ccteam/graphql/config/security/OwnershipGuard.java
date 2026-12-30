@@ -29,7 +29,7 @@ import org.springframework.security.core.Authentication;
  * Authorization guard for the data that only its owner, or an admin, can modify.
  *
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 @Slf4j
 public final class OwnershipGuard {

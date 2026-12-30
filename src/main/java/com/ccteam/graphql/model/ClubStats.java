@@ -34,7 +34,7 @@ import java.util.List;
  * @param ridesPerYear   Number of participations to the events already over, per year of their start
  * @param circuits       Number of events already over per circuit, the most visited first
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 public record ClubStats(
         List<YearCount> membersPerYear,

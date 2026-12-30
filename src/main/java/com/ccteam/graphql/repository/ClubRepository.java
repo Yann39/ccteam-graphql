@@ -35,7 +35,7 @@ import java.util.Optional;
  * Repository of the {@link Club}, along with the queries of the club statistics.
  *
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 @Repository
 public interface ClubRepository extends JpaRepository<Club, Long> {

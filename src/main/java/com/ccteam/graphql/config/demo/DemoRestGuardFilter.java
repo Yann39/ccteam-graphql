@@ -40,7 +40,7 @@ import java.io.IOException;
  * Only {@code POST /rest/demoLogin} is left open, it is the only way to get a token on the demo instance.
  *
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 @Slf4j
 @Component

@@ -1,6 +1,6 @@
-# 1.4.0
+# 2.0.0
 
-in progress
+2026-12-31
 
 - Added a demo mode: a read-only `ROLE_DEMO` role, and a demo instance (`ct.demo.enabled`) with a login endpoint
   without passcode, no writes and no push notifications, along with fictitious demo data

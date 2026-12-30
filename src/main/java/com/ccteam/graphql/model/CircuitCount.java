@@ -26,7 +26,7 @@ package com.ccteam.graphql.model;
  * @param name  The name of the circuit
  * @param count The count for that circuit
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 public record CircuitCount(String name, Long count) {
 }

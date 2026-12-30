@@ -40,7 +40,7 @@ import java.util.List;
  * The board and the statistics are fields of the club, only computed when the client asks for them.
  *
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 @Controller
 @Slf4j

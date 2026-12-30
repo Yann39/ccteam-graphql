@@ -41,7 +41,7 @@ import java.util.List;
  * Service of the club page: the club itself, its board and its statistics.
  *
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 @Service
 @Slf4j

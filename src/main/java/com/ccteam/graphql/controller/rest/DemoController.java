@@ -37,7 +37,7 @@ import java.util.Optional;
  * REST controller of the demo instance, only exists when {@code ct.demo.enabled} is set.
  *
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 @RestController
 @ConditionalOnProperty(prefix = "ct.demo", name = "enabled", havingValue = "true")

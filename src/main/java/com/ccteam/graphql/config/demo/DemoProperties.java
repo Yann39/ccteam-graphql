@@ -39,7 +39,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * </ul>
  *
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 @ConfigurationProperties(prefix = "ct.demo")
 @Getter

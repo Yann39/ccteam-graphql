@@ -56,7 +56,7 @@ import java.util.Map;
  * has already rejected missing, invalid and expired tokens at that point.
  *
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 @Slf4j
 @Component

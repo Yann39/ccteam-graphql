@@ -34,7 +34,7 @@ import java.time.LocalDateTime;
  * application, and the board is given by the {@link Member#getBoardRole() board role} of the members.
  *
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 @Getter
 @Setter

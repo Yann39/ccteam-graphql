@@ -38,7 +38,7 @@ import java.time.LocalDateTime;
  * and every new OTP has to respect {@link #secondsBeforeNextOtp(Member)}, as it gives new attempts.
  *
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 @Service
 @Slf4j

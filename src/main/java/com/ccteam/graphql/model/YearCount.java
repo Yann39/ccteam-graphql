@@ -26,7 +26,7 @@ package com.ccteam.graphql.model;
  * @param year  The year
  * @param count The count for that year
  * @author yann39
- * @since 1.4.0
+ * @since 2.0.0
  */
 public record YearCount(Integer year, Long count) {
 }
