@@ -16,6 +16,8 @@ in progress
   members. It is now restricted to their owner and the administrators, and a lap record can only use a bike of its member
 - Fixed a security issue which allowed any member to register or unregister another member to or from an event. Only the
   administrators can still do it
+- Removed the `uploadAvatar` REST endpoint, which was not used anymore and allowed to change the avatar of any member
+  without being authenticated
 - Fixed the avatars being downloaded again at each check of the cache, even when they had not changed
 - Added unit tests
 

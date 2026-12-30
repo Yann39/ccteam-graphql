@@ -37,7 +37,7 @@ class DemoRestGuardFilterTest {
     private final MockFilterChain chain = new MockFilterChain();
 
     @ParameterizedTest
-    @ValueSource(strings = {"/rest/authenticate", "/rest/preRegister", "/rest/uploadAvatar", "/rest/demoLogin/other",
+    @ValueSource(strings = {"/rest/authenticate", "/rest/preRegister", "/rest/demoLogin/other",
             "/requestDeleteAccount", "/requestDeleteAccountOtp"})
     void should_refuse_the_endpoints_that_write(String path) throws Exception {
         filter.doFilterInternal(request(path), response, chain);
